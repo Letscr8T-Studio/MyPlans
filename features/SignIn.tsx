@@ -1,13 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useStore } from "@/lib/store";
 import { canSignIn, supabase } from "@/lib/supabase";
 import { enter } from "@/lib/sync";
 
 /** A code instead of a link: links open in the browser, not in the app on the home screen. */
 export function SignIn() {
-  const router = useRouter(), [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const router = useRouter(), signedIn = useStore((s) => s.ready && s.owner !== "local" && s.save !== "signedout"), [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  useEffect(() => { if (signedIn) router.replace("/today"); }, [signedIn, router]);
   const send = async (e?: React.FormEvent) => {
     e?.preventDefault(); setBusy(true); setError("");
     const { error } = await supabase()!.auth.signInWithOtp({ email: email.trim() });
@@ -26,8 +28,8 @@ export function SignIn() {
   return (
     <main className="sheet"><div className="card stack">
       <Link className="l" href="/">MyPlans</Link>
-      <h1>{sent ? "Check your email" : "Keep your plan safe"}</h1>
-      {!sent ? <form className="stack" onSubmit={send}><p>We&apos;ll email you a code. No password to remember. If you&apos;re new, this makes your account.</p><label htmlFor="s-e">Email<input id="s-e" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label><p className="late" role="alert">{error}</p><button className="b" disabled={busy}>{busy ? "Sending" : "Email me a code"}</button></form>
+      <h1>{sent ? "Check your email" : "Start your year"}</h1>
+      {!sent ? <form className="stack" onSubmit={send}><p>Enter your email and we&apos;ll send you a 6-digit code. No password to remember. New here? This creates your account. Been here before? It signs you in.</p><label htmlFor="s-e">Email<input id="s-e" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label><p className="late" role="alert">{error}</p><button className="b" disabled={busy}>{busy ? "Sending" : "Email me a code"}</button></form>
         : <form className="stack" onSubmit={check}><p className="break">Type the code we sent to <b>{email}</b>. It can take a minute, and it may be in spam.</p><label htmlFor="s-c">Code<input id="s-c" className="code" inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label><p className="late" role="alert">{error}</p><button className="b" disabled={busy}>{busy ? "Checking" : "Sign in"}</button><div className="row"><button type="button" className="l" disabled={busy} onClick={() => send()}>Send a new code</button><button type="button" className="l" onClick={() => { setSent(false); setCode(""); setError(""); }}>Change email</button></div></form>}
     </div></main>
   );

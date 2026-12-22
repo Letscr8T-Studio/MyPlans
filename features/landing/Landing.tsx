@@ -49,6 +49,8 @@ const Tile = ({ k, title, text, children }: { k: string; title: string; text: st
   <article className={`tile ${k}`}><div><h3>{title}</h3><p>{text}</p></div><div className="tile-pic" aria-hidden="true">{children}</div></article>
 );
 
+/** Everyone signs up first: the email code, then the setup questions. */
+const START = canSignIn ? "/signin" : "/start";
 const STEPS: [string, string][] = [
   ["Choose three things", "Write down everything you want from 2027, then pick the three that matter most for the next three months."],
   ["Give each one a weekly step", "Small and clear: call five shops, save every Friday, pray before your phone. Tick them off as you go."],
@@ -69,7 +71,7 @@ export function Landing() {
     <main className="lp">
       <header className="lp-nav" data-s={scrolled || undefined}><div className="lp-w">
         <span className="lp-logo"><Tick />MyPlans</span>
-        <nav>{canSignIn && <Link className="lp-link" href="/signin">Sign in</Link>}<Link className="lp-btn sm" href="/start">Start free</Link></nav>
+        <nav>{canSignIn && <Link className="lp-link" href="/signin">Sign in</Link>}<Link className="lp-btn sm" href={START}>Start free</Link></nav>
       </div></header>
 
       <section className="lp-hero"><div className="lp-w">
@@ -77,7 +79,7 @@ export function Landing() {
           <p className="lp-pill"><span />Your planner for 2027</p>
           <h1>Make 2027 the year you <em>follow through.</em></h1>
           <ul className="lp-checks">{["Choose three things that matter", "Turn them into one step a week", "Show up for a minute a day"].map((t, i) => <li key={t}><Tick d={0.35 + i * 0.45} />{t}</li>)}</ul>
-          <div className="lp-cta"><Link className="lp-btn" href="/start">Start my year<span aria-hidden="true">→</span></Link><p>Free. No account needed to begin.</p></div>
+          <div className="lp-cta"><Link className="lp-btn" href={START}>Start my year<span aria-hidden="true">→</span></Link><p>Free. Just your email, no password.</p></div>
         </div>
         <div className="lp-stage">
           <Phone />
@@ -124,7 +126,7 @@ export function Landing() {
 
       <section className="lp-end"><div className="lp-w">
         <h2>Your year starts with one tick.</h2>
-        <Link className="lp-btn" href="/start">Start my year<span aria-hidden="true">→</span></Link>
+        <Link className="lp-btn" href={START}>Start my year<span aria-hidden="true">→</span></Link>
         <ul>{["Free", "Works with bad network", "No password to remember", "Your plan stays private"].map((t) => <li key={t}><Tick />{t}</li>)}</ul>
       </div></section>
 

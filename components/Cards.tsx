@@ -2,30 +2,20 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { SUPPORT_URL } from "@/lib/constants";
+import { install, isAndroid, isInstalled, isIOS, useInstall } from "@/lib/install";
 import { checkIns, meta } from "@/lib/plan";
-import { useStore } from "@/lib/store";
+import { say, useStore } from "@/lib/store";
 
-interface InstallEvent extends Event { prompt: () => Promise<void> }
-const installed = () => matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-const hidden = () => { try { return localStorage.getItem("myplans:install") === "no"; } catch { return false; } };
-
-/** Offers the home screen icon, in the way each phone allows. */
-export function InstallCard({ always = false }: { always?: boolean }) {
-  const path = usePathname(), [ask, setAsk] = useState<InstallEvent | null>(null), [mode, setMode] = useState<"" | "button" | "ios">("");
-  useEffect(() => {
-    if (installed() || (!always && hidden())) return;
-    if (/iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) setMode("ios");
-    const on = (e: Event) => { e.preventDefault(); setAsk(e as InstallEvent); setMode("button"); };
-    addEventListener("beforeinstallprompt", on);
-    return () => removeEventListener("beforeinstallprompt", on);
-  }, [always]);
-  if (!mode || (!always && path !== "/today")) return null;
-  const close = () => { try { localStorage.setItem("myplans:install", "no"); } catch { /* storage is off */ } setMode(""); };
+/** Offers the home screen icon in Settings, in the way each phone allows. The first offer is the setup popup on Today. */
+export function InstallCard() {
+  const ask = useInstall((s) => s.ask), done = useInstall((s) => s.done), [mode, setMode] = useState<"" | "ios" | "android" | "other">("");
+  useEffect(() => { if (!isInstalled()) setMode(isIOS() ? "ios" : isAndroid() ? "android" : "other"); }, []);
+  if (!mode || done || (mode === "other" && !ask)) return null;
   return (
-    <section className={always ? undefined : "band flat"}><div className="in panel note">
-      <div><h3>Put MyPlans on your home screen</h3><p>{mode === "ios" ? "In Safari, tap the Share button, then “Add to Home Screen”. It opens like any other app." : "It opens like any other app, even with bad network."}</p></div>
-      <div className="row">{mode === "button" && <button type="button" className="b" onClick={async () => { await ask?.prompt(); close(); }}>Add it</button>}{!always && <button type="button" className="b q" onClick={close}>Not now</button>}</div>
-    </div></section>
+    <div className="panel note">
+      <div><h3>Put MyPlans on your home screen</h3><p>{mode === "ios" ? "In Safari, tap the Share button, then “Add to Home Screen”. Open it from there and sign in once more." : ask ? "It opens like any other app, even with bad network." : "Tap the browser menu ⋮, then “Install app” or “Add to Home screen”."}</p></div>
+      {ask && <div className="row"><button type="button" className="b" onClick={async () => { if (await install()) say("MyPlans is on your home screen"); }}>Add it</button></div>}
+    </div>
   );
 }
 

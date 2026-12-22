@@ -20,7 +20,7 @@ export function Settings() {
         <div className="stack wide">
           <div className="stack"><h2>You</h2><Field doc="meta" name="name" base={base} label="What should we call you?" placeholder="Your first name" maxLength={30} autoComplete="given-name" /><div><b className="sm">Your colours</b><Palettes /></div></div>
           {canSignIn && <Reminders signedIn={!!email} />}
-          <InstallCard always />
+          <InstallCard />
         </div>
         <div className="stack wide">{canSignIn ? <Account email={email} /> : <div className="panel stack"><h2>Your plan</h2><p>It is saved on this device only. Copy a backup now and then.</p></div>}<Backup />
           <div className="stack"><h2>About</h2><p>Made by a Christian, for Christians who want a better year.</p><p>Questions, ideas or a problem? Email <a className="l" href={`mailto:${CONTACT_EMAIL}?subject=MyPlans`}>{CONTACT_EMAIL}</a></p><div className="row">{SUPPORT_URL && <a className="b" href={SUPPORT_URL} target="_blank" rel="noopener">Buy me a coffee</a>}<Link className="l" href="/privacy">Privacy</Link></div></div></div>

@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { listenForInstall } from "@/lib/install";
 import { meta } from "@/lib/plan";
 import { lastOwner, useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +15,7 @@ export function Provider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const db = supabase(), s = useStore.getState();
     s.open(db ? lastOwner() : "local");
+    listenForInstall();
     if ("serviceWorker" in navigator && process.env.NODE_ENV === "production") navigator.serviceWorker.register("/sw.js").catch(() => {});
     if (!db) return;
     let user = "";

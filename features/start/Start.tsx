@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Seg } from "@/components/ui";
@@ -30,7 +29,8 @@ const exampleFor = (name: string) => EXAMPLES.find(([re]) => re.test(name.toLowe
 export function Start() {
   const router = useRouter(), ready = useStore((s) => s.ready), had = useStore((s) => hasPlan(s.docs)), put = useStore((s) => s.put);
   const [step, setStep] = useState(0), [name, setName] = useState(""), [text, setText] = useState(""), [items, setItems] = useState<Item[]>([]);
-  useEffect(() => { if (ready && had) router.replace("/today"); }, [ready, had, router]);
+  const out = useStore((s) => canSignIn && s.owner === "local");
+  useEffect(() => { if (ready && out) router.replace("/signin"); else if (ready && had) router.replace("/today"); }, [ready, out, had, router]);
   useEffect(() => { scrollTo(0, 0); }, [step]);
   const set = (i: number, c: Partial<Item>) => setItems(items.map((x, n) => (n === i ? { ...x, ...c } : x)));
   const main = items.filter((x) => x.role === "f").length, part = thisPart();
@@ -50,7 +50,7 @@ export function Start() {
   return (
     <main className="sheet"><div className="card stack">
       <div className="steps" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} data-on={i <= step || undefined} />)}</div>
-      {step === 0 && <form className="stack" onSubmit={(e) => { e.preventDefault(); setStep(1); }}><h1>What should we call you?</h1><label htmlFor="w-n" className="vh">First name</label><input id="w-n" autoFocus autoComplete="given-name" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" /><div className="row"><button className="b">Next</button>{canSignIn && <Link className="l" href="/signin">I already have a plan</Link>}</div></form>}
+      {step === 0 && <form className="stack" onSubmit={(e) => { e.preventDefault(); setStep(1); }}><h1>What should we call you?</h1><label htmlFor="w-n" className="vh">First name</label><input id="w-n" autoFocus autoComplete="given-name" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" /><div className="row"><button className="b">Next</button></div></form>}
       {step === 1 && <form className="stack" onSubmit={(e) => { e.preventDefault(); next(); }}><h1>What do you want to do in 2027?</h1><p className="soft">One per line. Include everything: work, study, family, faith. You&apos;ll choose next.</p><label htmlFor="w-t" className="vh">Your list</label><textarea id="w-t" autoFocus rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={"My business\nFinish my course\nPray every morning\nSave for rent"} /><div className="row"><button className="b">{text.trim() ? "Next, choose three" : "Skip for now"}</button><Back to={0} /></div></form>}
       {step === 2 && <><h1>Which three come first?</h1><p className="soft">For {PART[part]}. Main gets your best hours. Keep going just ticks along. Later waits without guilt.</p><p className={main > 3 ? "late" : undefined}><b>{main} main{main > 3 && ", aim for 3"}</b></p>
         <div>{items.map((x, i) => <div className="wz" key={x.name}><b>{x.name}</b><Seg label={x.name} options={ROLES.map((r) => [r, ROLE[r]] as const)} value={x.role} onPick={(role) => set(i, { role })} /></div>)}</div><div className="row"><button type="button" className="b" onClick={() => (main ? setStep(3) : finish())}>{main ? "Next" : "Finish"}</button><Back to={1} /></div></>}

@@ -8,7 +8,8 @@ import { hasPlan } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
 import { Footer } from "./Footer";
-import { InstallCard, SupportCard } from "./Cards";
+import { SupportCard } from "./Cards";
+import { SetupSheet } from "./SetupSheet";
 
 const TABS: [string, string, string][] = [
   ["/today", "Today", "M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0"],
@@ -30,7 +31,9 @@ const SAVED: Record<SaveState, string> = { device: "Saved on this device only", 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname(), router = useRouter(), [more, setMore] = useState(false);
   const { ready, save, empty } = { ready: useStore((s) => s.ready), save: useStore((s) => s.save), empty: useStore((s) => !hasPlan(s.docs)) };
-  useEffect(() => { if (ready && empty && path !== "/settings") router.replace("/start"); }, [ready, empty, path, router]);
+  // Everyone signs up first, so every plan is backed up and reminders can work.
+  const out = useStore((s) => canSignIn && s.owner === "local");
+  useEffect(() => { if (ready && out) router.replace("/signin"); else if (ready && empty && path !== "/settings") router.replace("/start"); }, [ready, out, empty, path, router]);
   useEffect(() => { scrollTo(0, 0); }, [path]);
   return (
     <>
@@ -46,7 +49,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link id="stat" href={canSignIn && (save === "device" || save === "signedout") ? "/signin" : "/settings"}>{save === "device" && canSignIn ? "Sign in to keep your plan safe" : SAVED[save]}</Link>
       </div></div></header>
       {more && <Dialog title="More" onClose={() => setMore(false)}><div>{MORE.map(([href, text, about]) => <div className="li" key={href}><Link className="g" href={href} onClick={() => setMore(false)}><b>{text}</b><br /><span className="tag">{about}</span></Link></div>)}</div><button type="button" className="b q" onClick={() => setMore(false)}>Close</button></Dialog>}
-      <main id="app">{ready && (!empty || path === "/settings") ? <>{children}<InstallCard /><SupportCard /></> : <div className="open">Opening your plan</div>}</main>
+      <main id="app">{ready && !out && (!empty || path === "/settings") ? <>{children}<SupportCard /><SetupSheet /></> : <div className="open">Opening your plan</div>}</main>
       <Footer />
     </>
   );
