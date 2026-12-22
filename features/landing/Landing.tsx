@@ -36,7 +36,9 @@ function Phone() {
         <div className="ph-card"><b>My 3 tasks for today</b>
           {[["Send the invoice", 1.6], ["Call Mum", 2.3], ["Gym at 6pm", 0]].map(([t, d]) => <div className="ph-task" key={t as string}><Tick d={d as number} off={!d} /><span className={d ? "done" : undefined} style={{ "--d": `${d}s` } as CSSProperties}>{t}</span></div>)}
         </div>
-        <div className="ph-card"><b>Your year in colour</b><Dots months={4} days={16} upTo={27} /></div>
+        <div className="ph-card"><b>My 3 for January to March</b>
+          {[["Launch my business", "6 of 10 customers", 60], ["Save 300,000 naira", "₦135,000 saved", 45], ["Pray every morning", "48 of 60 mornings", 80]].map(([t, n, w], i) => <div className="ph-goal" key={t as string}><div><span>{t}</span><small>{n}</small></div><i><b style={{ "--w": `${w}%`, "--d": `${0.5 + i * 0.25}s` } as CSSProperties} /></i></div>)}
+        </div>
         <div className="ph-tabs">{["Today", "Year", "Week", "Socials", "More"].map((t, i) => <span key={t} data-on={i === 0 || undefined}>{t}</span>)}</div>
       </div>
     </div>
@@ -78,7 +80,7 @@ export function Landing() {
         <div className="lp-stage">
           <Phone />
           <div className="chip c1"><Tick d={2.9} /><div><b>12 days in a row</b><span>Keep it going</span></div></div>
-          <div className="chip c2"><div className="ring" style={{ "--p": 0.75 } as CSSProperties} /><div><b>3 of 4 steps</b><span>This week</span></div></div>
+          <div className="chip c2 year"><div><b>Your year in colour</b><Dots months={3} days={14} upTo={33} /></div></div>
         </div>
       </div></section>
 
