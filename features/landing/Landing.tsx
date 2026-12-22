@@ -1,7 +1,8 @@
 "use client";
+import "@fontsource-variable/newsreader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 import { Face } from "@/components/ui";
 import { FEEL } from "@/lib/constants";
 import { hasPlan } from "@/lib/plan";
@@ -9,32 +10,121 @@ import { useStore } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
 import { VERSES } from "@/lib/verses";
 
-const YEAR = [1, 0, 1, 2, 1, 3, 1, 0, 2, 1, 4, 1, 0, 1, 3, 2, 1, 1, 0];
-const mood = (i: number) => YEAR[(i * 7 + (i % 5)) % YEAR.length];
+/** A round tick that draws itself after `d` seconds. With reduced motion it simply shows as done. */
+const Tick = ({ d = 0, off }: { d?: number; off?: boolean }) => (
+  <svg className={`tk${off ? " off" : ""}`} style={{ "--d": `${d}s` } as CSSProperties} viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="12" r="11" /><path d="M7 12.4l3.3 3.3L17.2 8.8" />
+  </svg>
+);
 
-const TodayPicture = () => (
-  <div className="card pic"><h3>How is today?</h3><div className="feel">{FEEL.map((f, i) => <span key={f.name} data-on={i === 1 || undefined}><Face feel={i} />{f.name}</span>)}</div><p className="fake">My sister called just to laugh</p></div>
+/** A believable year of check-ins for the small grids. */
+const feelOn = (m: number, d: number) => { const n = (m * 37 + d * 11 + ((m * d) % 7)) % 23; return n < 2 ? null : n < 7 ? 0 : n < 14 ? 1 : n < 18 ? 2 : n < 21 ? 3 : 4; };
+const Dots = ({ months, days, upTo }: { months: number; days: number; upTo: number }) => (
+  <div className="dots" style={{ gridTemplateColumns: `repeat(${days},minmax(0,1fr))` }} aria-hidden="true">
+    {Array.from({ length: months * days }, (_, i) => { const m = Math.floor(i / days), d = i % days, f = i < upTo ? feelOn(m, d) : undefined; return <i key={i} className={f === undefined ? "later" : undefined} style={f != null ? { background: FEEL[f].color } : undefined} />; })}
+  </div>
 );
-const ThreePicture = () => (
-  <div className="card pic"><h3>January to March</h3>{[["My small business", "f", 72], ["Finish my course", "f", 45], ["Pray before my phone", "f", 90], ["Learn to drive", "p", 0]].map(([name, role, w]) => <div className="demo" key={name as string}><span>{name}</span><i className={role as string}>{(w as number) > 0 && <b style={{ width: `${w}%` }} />}</i></div>)}<p className="soft sm">Everything else can wait until later.</p></div>
+
+function Phone() {
+  return (
+    <div className="phone" aria-hidden="true">
+      <div className="ph-in">
+        <div className="ph-bar"><b>9:41</b><span /></div>
+        <p className="ph-hi">Good morning, Ada</p>
+        <p className="ph-sub">Tuesday 12 January · Day 12 of 365</p>
+        <div className="ph-card"><b>How is today?</b><div className="ph-faces">{FEEL.map((f, i) => <span key={f.name} data-on={i === 1 || undefined}><Face feel={i} /></span>)}</div></div>
+        <div className="ph-card"><b>My 3 tasks for today</b>
+          {[["Send the invoice", 1.6], ["Call Mum", 2.3], ["Gym at 6pm", 0]].map(([t, d]) => <div className="ph-task" key={t as string}><Tick d={d as number} off={!d} /><span className={d ? "done" : undefined} style={{ "--d": `${d}s` } as CSSProperties}>{t}</span></div>)}
+        </div>
+        <div className="ph-card"><b>Your year in colour</b><Dots months={4} days={16} upTo={27} /></div>
+        <div className="ph-tabs">{["Today", "Year", "Week", "Socials", "More"].map((t, i) => <span key={t} data-on={i === 0 || undefined}>{t}</span>)}</div>
+      </div>
+    </div>
+  );
+}
+
+const Tile = ({ k, title, text, children }: { k: string; title: string; text: string; children: ReactNode }) => (
+  <article className={`tile ${k}`}><div><h3>{title}</h3><p>{text}</p></div><div className="tile-pic" aria-hidden="true">{children}</div></article>
 );
-const PostPicture = () => (
-  <div className="card pic"><h3>This week&apos;s posts</h3>{[["Tue", "Why I started", "Posted", 3], ["Thu", "Three mistakes I made", "Ready", 2], ["Sat", "A customer's story", "Idea", 0]].map(([d, t, s, n]) => <div className="li" key={d}><time>{d}</time><span className="g">{t}</span><span className={`po pill s${n}`}>{s}</span></div>)}</div>
-);
+
+const STEPS: [string, string][] = [
+  ["Choose three things", "Write down everything you want from 2027, then pick the three that matter most for the next three months."],
+  ["Give each one a weekly step", "Small and clear: call five shops, save every Friday, pray before your phone. Tick them off as you go."],
+  ["Check in for a minute a day", "Tap how today felt, write one thing you're grateful for, and watch your year fill with colour."],
+];
+const RESEARCH: [string, string, string][] = [
+  ["35 years", "of goal research agree: a specific, hard goal beats “do my best”. So MyPlans asks for a number.", "Locke and Latham, 2002"],
+  ["138 studies", "found that people who track their progress reach more of their goals, more so when it's written down.", "Harkin and others, 2016"],
+  ["642 tests", "show that deciding in advance what you'll do when things go wrong helps you follow through.", "Sheeran and others, 2025"],
+];
 
 export function Landing() {
   const router = useRouter(), had = useStore((s) => s.ready && hasPlan(s.docs));
   useEffect(() => { if (had) router.replace("/today"); }, [had, router]);
   return (
-    <main className="land">
-      <section className="top"><div className="band flat"><div className="in bar"><span className="logo">MyPlans</span>{canSignIn && <Link className="l" href="/signin">Sign in</Link>}</div></div>
-        <div className="band"><div className="in"><h1>Plan your year.<br />Colour in every day.</h1><p className="lead">Pick what matters, take small steps each week, and watch 2027 fill up with colour.</p><div className="row"><Link className="b big" href="/start">Start my year</Link><span>Free. No account needed to begin.</span></div></div></div>
-        <div className="faces" aria-hidden="true">{Array.from({ length: 96 }, (_, i) => <Face key={i} feel={mood(i)} />)}</div></section>
-      <section className="fy"><div className="band"><div className="in pair"><div><h2>One minute a day</h2><p>Tap a face for how today felt and write one thing you&apos;re grateful for. Each day takes its colour, and what you were grateful for comes back to cheer you up.</p></div><TodayPicture /></div></div></section>
-      <section className="fb"><div className="band"><div className="in pair flip"><div><h2>Three things at a time</h2><p>Write down everything you want to do, then choose three for the next three months. MyPlans turns them into steps you can do this week.</p></div><ThreePicture /></div></div></section>
-      <section className="fg"><div className="band"><div className="in pair"><div><h2>Know what to post</h2><p>If you sell or create, plan your posts on a calendar, keep ideas for later, and see when you keep saying the same thing.</p></div><PostPicture /></div></div></section>
-      <section className="faith"><div className="band"><div className="in"><blockquote>{VERSES[0][0]}</blockquote><p>{VERSES[0][1]}</p><p className="lead">Made by a Christian, for Christians who want a better year. There&apos;s a new scripture each week and a place for your prayer over the year.</p></div></div></section>
-      <section className="end"><div className="band"><div className="in"><h2>Start with today</h2><Link className="b big" href="/start">Start my year</Link><p className="row"><Link className="l" href="/privacy">Privacy</Link></p></div></div></section>
+    <main className="lp">
+      <header className="lp-nav"><div className="lp-w">
+        <span className="lp-logo"><Tick />MyPlans</span>
+        <nav>{canSignIn && <Link className="lp-link" href="/signin">Sign in</Link>}<Link className="lp-btn sm" href="/start">Start free</Link></nav>
+      </div></header>
+
+      <section className="lp-hero"><div className="lp-w">
+        <div className="lp-copy">
+          <p className="lp-pill"><span />Your planner for 2027</p>
+          <h1>Make 2027 the year you <em>follow through.</em></h1>
+          <ul className="lp-checks">{["Choose three things that matter", "Turn them into one step a week", "Show up for a minute a day"].map((t, i) => <li key={t}><Tick d={0.35 + i * 0.45} />{t}</li>)}</ul>
+          <div className="lp-cta"><Link className="lp-btn" href="/start">Start my year<span aria-hidden="true">→</span></Link><p>Free. No account needed to begin.</p></div>
+        </div>
+        <div className="lp-stage">
+          <Phone />
+          <div className="chip c1"><Tick d={2.9} /><div><b>12 days in a row</b><span>Keep it going</span></div></div>
+          <div className="chip c2"><div className="ring" style={{ "--p": 0.75 } as CSSProperties} /><div><b>3 of 4 steps</b><span>This week</span></div></div>
+        </div>
+      </div></section>
+
+      <section className="lp-sec"><div className="lp-w">
+        <p className="lp-eye">How it works</p>
+        <h2>Three moves. One calm year.</h2>
+        <ol className="lp-steps">{STEPS.map(([h, t], i) => <li key={h}><span className="n">0{i + 1}</span><h3>{h}</h3><p>{t}</p></li>)}</ol>
+      </div></section>
+
+      <section className="lp-sec alt"><div className="lp-w">
+        <p className="lp-eye">Everything in one place</p>
+        <h2>Built for the way your year actually goes.</h2>
+        <div className="bento">
+          <Tile k="t-day" title="A minute a day" text="Tap a face for how today felt. Every day takes its colour, so you can see your whole year at a glance.">
+            <div className="mini-faces">{FEEL.map((f, i) => <span key={f.name} data-on={i === 0 || undefined}><Face feel={i} /><small>{f.name}</small></span>)}</div><Dots months={6} days={24} upTo={118} />
+          </Tile>
+          <Tile k="t-week" title="Weekly steps you can tick" text="Big goals become small steps. Tick them off, and see if the three months are on track.">
+            {[["Call five shops", "3 of 3", 1], ["Save every Friday", "1 of 1", 1], ["Pray before my phone", "4 of 7", 0]].map(([t, n, ok]) => <div className="row-tk" key={t as string}><Tick d={0} off={!ok} /><span>{t}</span><small>{n}</small></div>)}
+          </Tile>
+          <Tile k="t-social" title="Plan your socials" text="Plan posts for Instagram, TikTok, YouTube and LinkedIn on one calendar. Keep ideas for later.">
+            {[["Tue", "Why I started", "Instagram", "Posted", 3], ["Thu", "Three mistakes I made", "LinkedIn", "Ready", 2], ["Sat", "A customer's story", "TikTok", "Idea", 0]].map(([d, t, pf, s, n]) => <div className="row-post" key={d as string}><time>{d}</time><span>{t}<small>{pf}</small></span><i className={`po pill s${n}`}>{s}</i></div>)}
+          </Tile>
+          <Tile k="t-jar" title="A gratitude jar" text="Write one thing you're grateful for each day. On harder days, an old one comes back to you.">
+            <figure className="note"><blockquote>“My sister called just to laugh.”</blockquote><figcaption>3 March</figcaption></figure>
+          </Tile>
+        </div>
+      </div></section>
+
+      <section className="lp-sec"><div className="lp-w">
+        <p className="lp-eye">The method</p>
+        <h2>Built on research, not hype.</h2>
+        <div className="lp-research">{RESEARCH.map(([big, text, who]) => <div key={big}><b>{big}</b><p>{text}</p><small>{who}</small></div>)}</div>
+      </div></section>
+
+      <section className="lp-faith"><div className="lp-w">
+        <blockquote>{VERSES[0][0]}</blockquote><p className="ref">{VERSES[0][1]}</p>
+        <p className="lead">Made by a Christian, for Christians who want a better year. A new scripture each week and a place for your prayer over the year.</p>
+      </div></section>
+
+      <section className="lp-end"><div className="lp-w">
+        <h2>Your year starts with one tick.</h2>
+        <Link className="lp-btn" href="/start">Start my year<span aria-hidden="true">→</span></Link>
+        <ul>{["Free", "Works with bad network", "No password to remember", "Your plan stays private"].map((t) => <li key={t}><Tick />{t}</li>)}</ul>
+      </div></section>
+
+      <footer className="lp-foot"><div className="lp-w"><span className="lp-logo"><Tick />MyPlans</span><nav><Link href="/privacy">Privacy</Link>{canSignIn && <Link href="/signin">Sign in</Link>}</nav></div></footer>
     </main>
   );
 }
