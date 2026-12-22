@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { PALETTES } from "@/lib/constants";
+import { CONTACT_EMAIL, PALETTES } from "@/lib/constants";
 import { meta } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 
@@ -12,7 +12,7 @@ export function Palettes() {
 export function Footer() {
   return (
     <footer className="band flat"><div className="in foot">
-      <div className="row"><Link className="l" href="/review">Three-month review</Link><Link className="l" href="/guide">How it works</Link><Link className="l" href="/settings">Settings</Link></div>
+      <div className="row"><Link className="l" href="/review">Three-month review</Link><Link className="l" href="/guide">How it works</Link><Link className="l" href="/settings">Settings</Link><a className="l" href={`mailto:${CONTACT_EMAIL}?subject=MyPlans`}>Contact</a></div>
       <div className="row"><b className="sm">Your colours</b><Palettes /></div>
     </div></footer>
   );

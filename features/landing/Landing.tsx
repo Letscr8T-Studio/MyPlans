@@ -2,9 +2,9 @@
 import "@fontsource-variable/newsreader";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Face } from "@/components/ui";
-import { FEEL } from "@/lib/constants";
+import { CONTACT_EMAIL, FEEL } from "@/lib/constants";
 import { hasPlan } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
@@ -63,9 +63,11 @@ const RESEARCH: [string, string, string][] = [
 export function Landing() {
   const router = useRouter(), had = useStore((s) => s.ready && hasPlan(s.docs));
   useEffect(() => { if (had) router.replace("/today"); }, [had, router]);
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => { const on = () => setScrolled(scrollY > 8); on(); addEventListener("scroll", on, { passive: true }); return () => removeEventListener("scroll", on); }, []);
   return (
     <main className="lp">
-      <header className="lp-nav"><div className="lp-w">
+      <header className="lp-nav" data-s={scrolled || undefined}><div className="lp-w">
         <span className="lp-logo"><Tick />MyPlans</span>
         <nav>{canSignIn && <Link className="lp-link" href="/signin">Sign in</Link>}<Link className="lp-btn sm" href="/start">Start free</Link></nav>
       </div></header>
@@ -126,7 +128,10 @@ export function Landing() {
         <ul>{["Free", "Works with bad network", "No password to remember", "Your plan stays private"].map((t) => <li key={t}><Tick />{t}</li>)}</ul>
       </div></section>
 
-      <footer className="lp-foot"><div className="lp-w"><span className="lp-logo"><Tick />MyPlans</span><nav><Link href="/privacy">Privacy</Link>{canSignIn && <Link href="/signin">Sign in</Link>}</nav></div></footer>
+      <footer className="lp-foot"><div className="lp-w">
+        <div className="lp-foot-a"><span className="lp-logo"><Tick />MyPlans</span><p>Questions, ideas or a problem? Email <a href={`mailto:${CONTACT_EMAIL}?subject=MyPlans`}>{CONTACT_EMAIL}</a></p></div>
+        <nav><a href={`mailto:${CONTACT_EMAIL}?subject=MyPlans`}>Contact</a><Link href="/privacy">Privacy</Link>{canSignIn && <Link href="/signin">Sign in</Link>}</nav>
+      </div></footer>
     </main>
   );
 }

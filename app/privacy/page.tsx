@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CONTACT_EMAIL } from "@/lib/constants";
 
 export const metadata: Metadata = { title: "Privacy" };
 const PARTS = [
@@ -9,5 +10,5 @@ const PARTS = [
   ["Reminders", "If you turn them on, we keep an address that lets us notify that one phone, the time you chose and your time zone. Turning them off deletes it."],
   ["Leaving", "In Settings you can copy your whole plan, or delete your account. Deleting removes your email, your plan and your reminders."]];
 export default function Page() {
-  return <main className="sheet"><div className="card stack"><Link className="l" href="/">MyPlans</Link><h1>Privacy</h1>{PARTS.map(([h, t]) => <div key={h}><h3>{h}</h3><p>{t}</p></div>)}</div></main>;
+  return <main className="sheet"><div className="card stack"><Link className="l" href="/">MyPlans</Link><h1>Privacy</h1>{PARTS.map(([h, t]) => <div key={h}><h3>{h}</h3><p>{t}</p></div>)}<div><h3>Questions</h3><p>Email <a className="l" href={`mailto:${CONTACT_EMAIL}?subject=MyPlans privacy`}>{CONTACT_EMAIL}</a> about anything on this page, or to ask us to delete your data.</p></div></div></main>;
 }

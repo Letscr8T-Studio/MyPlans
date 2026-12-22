@@ -3,6 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Dialog } from "./ui";
+import { CONTACT_EMAIL } from "@/lib/constants";
 import { hasPlan } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
@@ -22,6 +23,7 @@ const MORE: [string, string, string][] = [
   ["/review", "Three-month review", "Look back, then choose your next three"],
   ["/settings", "Settings", "Reminders, backup, colours and your account"],
   ["/privacy", "Privacy", "What we keep and why"],
+  [`mailto:${CONTACT_EMAIL}?subject=MyPlans`, "Contact", `Questions, ideas or a problem? ${CONTACT_EMAIL}`],
 ];
 const SAVED: Record<SaveState, string> = { device: "Saved on this device only", saving: "Saving", saved: "Saved to your account", waiting: "Will save when you're online", signedout: "Sign in again to save", failed: "Not saving, storage is full" };
 

@@ -21,3 +21,5 @@ export const PALETTES = [
 export const HOW_OFTEN: [number, string][] = [[1, "Once a week"], [2, "2 times a week"], [3, "3 times a week"], [4, "4 times a week"], [5, "5 times a week"], [6, "6 times a week"], [7, "Every day"], [0, "One-off"]];
 export const often = (n: number) => HOW_OFTEN.find(([v]) => v === n)?.[1] ?? "One-off";
 export const SUPPORT_URL = process.env.NEXT_PUBLIC_SUPPORT_URL || "";
+/** Where people can write with questions, ideas or problems. Shown on the welcome page, in More, Settings and Privacy. */
+export const CONTACT_EMAIL = "ayibakep@gmail.com";
