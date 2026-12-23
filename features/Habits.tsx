@@ -43,7 +43,7 @@ export function Habits({ title = "Daily habits" }: { title?: string }) {
   };
   return (
     <div className="card" id="habits">
-      <CardHead icon="habit" tone="green" title={title} sub={list.length ? `${done.filter((x) => list.some((h) => h.id === x)).length} of ${list.length} done today` : undefined} action={list.length > 0 && <button type="button" className="l sm" onClick={() => setEdit(true)}>Edit</button>} />
+      <CardHead icon="habit" tone="green" title={title} sub={list.length ? `${done.filter((x) => list.some((h) => h.id === x)).length} of ${list.length} done today${t < JAN1 ? ". Practice: counting starts 1 January" : ""}` : undefined} action={list.length > 0 && <button type="button" className="l sm" onClick={() => setEdit(true)}>Edit</button>} />
       {list.length ? <>
         {list.map((h) => { const on = done.includes(h.id), run = habitStreak(docs, h.id); return (
           <div className="hb" key={h.id}><Check on={on} label={`Done today: ${h.name}`} onClick={(e) => toggle(h, e.currentTarget)} /><span className="g">{h.name}{run > 0 && <><br /><span className="tag">{plural(run, "day")} in a row</span></>}</span></div>); })}

@@ -24,7 +24,7 @@ function MoreMenu({ onClose }: { onClose: () => void }) {
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   const items: Item[] = [
     ["/week", "This week", "week"], ["/vision", "My 2027", "star"], ["/review", "Three-month review", "review"],
-    ["/guide", "How it works", "guide"], ["/settings", "Settings", "settings"], [`mailto:${CONTACT_EMAIL}?subject=MyPlans`, "Contact us", "contact"], ["/privacy", "Privacy", "privacy"],
+    ["/guide", "How it works", "guide"], ["/settings", "Settings", "settings"], [`mailto:${CONTACT_EMAIL}?subject=MyPlans`, "Contact us", "contact"],
     ...(admin ? [["/admin", "Owner dashboard", "admin"] as Item] : []),
   ];
   return (

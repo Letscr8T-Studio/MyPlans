@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CardHead, Check, Face, Field, Icon, burst } from "@/components/ui";
 import { Verse } from "@/components/Verse";
 import { FEEL } from "@/lib/constants";
-import { dayOfYear, show, thisPart, thisWeek, today } from "@/lib/dates";
+import { JAN1, dayOfYear, show, thisPart, thisWeek, today } from "@/lib/dates";
 import { checkIns, dayAt, dayId, daysInARow, doneCount, habits, lookBack, meta, plural, projects, vision, weekly } from "@/lib/plan";
 import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
@@ -41,18 +41,22 @@ function Summary() {
 
 function Feel() {
   const t = today(), id = dayId(t), d = dayAt(useStore((s) => s.docs), t), patch = useStore((s) => s.patch);
+  const practice = t < JAN1;
   const feel = (n: number, el: Element) => {
     const first = d.feel == null, same = d.feel === n;
     patch(id, { feel: same ? null : n }, base);
     if (same) return;
-    burst(el);
-    if (first) { const r = daysInARow(useStore.getState().docs); say(r > 1 ? `${r} days in a row` : "Checked in for today"); }
+    // Celebrate the good days only. On a tired or hard day, a kind word instead of confetti.
+    if (n <= 1) burst(el);
+    const r = daysInARow(useStore.getState().docs);
+    if (n >= 3) say(n === 4 ? "Sorry today is hard. Be gentle with yourself. Tomorrow is a new day." : "Rest when you can. You're still showing up.");
+    else if (first) say(practice ? "Saved. Your journal starts on 1 January" : r > 1 ? `${r} days in a row` : "Checked in for today");
   };
   return (
     <div className="card">
-      <CardHead icon="smile" tone="amber" title="How is today?" sub={<>Tap a face. It&apos;s kept in your <Link href="/journal">Journal</Link>.</>} />
+      <CardHead icon="smile" tone="amber" title="How is today?" sub={practice ? "Try it out. Your journal starts counting on 1 January 2027." : <>Tap a face. It&apos;s kept in your <Link href="/journal">Journal</Link>.</>} />
       <div className="feel">{FEEL.map((f, i) => <button type="button" key={f.name} aria-pressed={d.feel === i} onClick={(e) => feel(i, e.currentTarget)}><Face feel={i} />{f.name}</button>)}</div>
-      <Field className="gap grat" doc={id} name="good" base={base} label={<><Icon name="heart" />One thing I&apos;m grateful for</>} placeholder="e.g. A call from my sister" maxLength={200} />
+      <Field className="gap grat" doc={id} name="good" base={base} label={<><Icon name="heart" />One thing I&apos;m grateful for today</>} placeholder="e.g. A call from my sister" maxLength={200} />
     </div>
   );
 }
