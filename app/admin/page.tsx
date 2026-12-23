@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Admin } from "@/features/Admin";
+import { Overview } from "@/features/admin/Overview";
 
-export const metadata: Metadata = { title: "Owner dashboard", robots: { index: false } };
-export default function Page() { return <Admin />; }
+export const metadata: Metadata = { title: "Overview · Owner" };
+export default function Page() { return <Overview />; }

@@ -140,6 +140,7 @@ begin
       'job', (select jsonb_build_object('ran_at', ran_at, 'due', due) from public.job_runs where name = 'reminders'),
       'db_bytes', pg_database_size(current_database()),
       'sign_ins_day', (select count(*) from auth.users where last_sign_in_at > now() - interval '1 day'),
+      'owners', (select coalesce(jsonb_agg(u.email order by u.email), '[]') from public.admins a join auth.users u on u.id = a.user_id),
       'days', (select jsonb_agg(jsonb_build_object('day', g::date,
                  'n', (select count(*) from public.visits v where v.day = g::date),
                  'joined', (select count(*) from auth.users p where (p.created_at at time zone 'Africa/Lagos')::date = g::date),
@@ -147,22 +148,31 @@ begin
                from generate_series(current_date - 29, current_date, interval '1 day') g)));
 end $$;
 
--- One row per person: email and counts only, never what they wrote.
-create or replace function public.admin_people() returns table
-  (email text, joined timestamptz, last_seen date, days_opened int, check_ins int, habits int, projects int, reminders boolean)
+-- One row per person: their email, the first name they gave, and counts. Never what they wrote.
+drop function if exists public.admin_people();
+create function public.admin_people() returns table
+  (id uuid, email text, name text, joined timestamptz, last_sign_in timestamptz, last_seen date, days_opened int, check_ins int, checks_week int,
+   habits int, projects int, posts int, reminder_hour int)
 language plpgsql stable security definer set search_path = '' as $$
 #variable_conflict use_column
+declare t date := (now() at time zone 'Africa/Lagos')::date;
 begin
   if not public.is_admin() then return; end if;
   return query
-  select p.email::text, p.created_at,
+  with live as (select d.user_id, d.id, d.data from public.plan_docs d where coalesce(d.data ->> 'del', '0') in ('0', 'false'))
+  select p.id, p.email::text,
+    nullif(trim((select l.data ->> 'name' from live l where l.user_id = p.id and l.id = 'meta')), ''),
+    p.created_at, p.last_sign_in_at,
     (select max(v.day) from public.visits v where v.user_id = p.id),
     (select count(*)::int from public.visits v where v.user_id = p.id),
-    (select count(*)::int from public.plan_docs d where d.user_id = p.id and d.data ->> 'k' = 'd' and jsonb_typeof(d.data -> 'feel') = 'number'),
-    (select count(*)::int from public.plan_docs d where d.user_id = p.id and d.data ->> 'k' = 'h' and coalesce(d.data ->> 'del', '0') in ('0', 'false')),
-    (select count(*)::int from public.plan_docs d where d.user_id = p.id and d.data ->> 'k' = 'p' and coalesce(d.data ->> 'del', '0') in ('0', 'false')),
-    exists (select 1 from public.push_subs s where s.user_id = p.id)
-  from auth.users p order by p.created_at desc limit 2000;
+    (select count(*)::int from live l where l.user_id = p.id and l.data ->> 'k' = 'd' and jsonb_typeof(l.data -> 'feel') = 'number'),
+    (select count(*)::int from live l where l.user_id = p.id and l.data ->> 'k' = 'd' and jsonb_typeof(l.data -> 'feel') = 'number'
+       and l.id ~ '^d[0-9]{4}-[0-9]{2}-[0-9]{2}$' and to_date(substr(l.id, 2), 'YYYY-MM-DD') > t - 7),
+    (select count(*)::int from live l where l.user_id = p.id and l.data ->> 'k' = 'h'),
+    (select count(*)::int from live l where l.user_id = p.id and l.data ->> 'k' = 'p'),
+    (select count(*)::int from live l where l.user_id = p.id and l.data ->> 'k' = 'c'),
+    (select min(s.hour)::int from public.push_subs s where s.user_id = p.id)
+  from auth.users p order by p.created_at desc limit 5000;
 end $$;
 
 -- 5. Delete my account and everything in it.

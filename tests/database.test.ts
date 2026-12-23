@@ -71,7 +71,8 @@ test("the owner's dashboard counts use and lists people, but shows no words", as
   expect(JSON.stringify(s)).not.toContain("secret");
   const people = await as(A, "select * from admin_people()");
   expect(people).toHaveLength(2);
-  expect(people.find((p) => p.email === "b@x.com")).toMatchObject({ check_ins: 1, habits: 1, days_opened: 1 });
+  expect(people.find((p) => p.email === "b@x.com")).toMatchObject({ check_ins: 1, checks_week: 1, habits: 1, days_opened: 1, posts: 0, reminder_hour: null });
+  expect(s.owners).toEqual(["a@x.com"]);
   expect(JSON.stringify(people)).not.toContain("secret");
 });
 
