@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { Dialog } from "./ui";
 import { CONTACT_EMAIL } from "@/lib/constants";
-import { hasPlan } from "@/lib/plan";
+import { hasPlan, socialsOn } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
 import { Footer } from "./Footer";
@@ -32,12 +32,13 @@ export function Shell({ children }: { children: ReactNode }) {
   const { ready, save, empty } = { ready: useStore((s) => s.ready), save: useStore((s) => s.save), empty: useStore((s) => !hasPlan(s.docs)) };
   // Everyone signs up first, so every plan is backed up and reminders can work.
   const out = useStore((s) => canSignIn && s.owner === "local");
+  const soc = useStore((s) => socialsOn(s.docs)), tabs = soc ? TABS : TABS.filter(([href]) => href !== "/posts");
   useEffect(() => { if (ready && out) router.replace("/signin"); else if (ready && empty && path !== "/settings") router.replace("/start"); }, [ready, out, empty, path, router]);
   useEffect(() => { scrollTo(0, 0); }, [path]);
   return (
     <>
       <header id="top"><div className="band flat"><div className="in bar">
-        <nav aria-label="Pages">{TABS.map(([href, text, d]) => (
+        <nav aria-label="Pages">{tabs.map(([href, text, d]) => (
           <Link key={href} href={href} aria-current={path === href || (href === "/year" && path === "/project") ? "page" : undefined}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>{text}
           </Link>))}

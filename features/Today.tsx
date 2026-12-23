@@ -6,9 +6,11 @@ import { Verse } from "@/components/Verse";
 import { YearGrid } from "@/components/YearGrid";
 import { FEEL } from "@/lib/constants";
 import { DAY, at, dayOfYear, show, started, thisPart, thisWeek, today } from "@/lib/dates";
-import { checkIns, dayAt, dayId, daysInARow, doneCount, meta, plural, posts, projects, vision, weekly } from "@/lib/plan";
+import { checkIns, dayAt, dayId, daysInARow, doneCount, habits, lookBack, meta, plural, posts, projects, socialsOn, vision, weekly } from "@/lib/plan";
+import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
 import { tick } from "./actions";
+import { Habits } from "./Habits";
 import { PostRow } from "./posts/PostRow";
 
 function CheckIn() {
@@ -45,7 +47,8 @@ function GetReady() {
   const docs = useStore((s) => s.docs), main = projects(docs).filter((p) => p.q[thisPart()] === "f");
   const steps: [boolean, string, string][] = [
     [!!vision(docs).word, "Choose one word for your year", "/vision"], [main.length > 0, "Pick your main three", "/year"],
-    [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each one a weekly step", "/year"], [posts(docs).some((p) => p.t), "Write down your first post idea", "/posts"]];
+    [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each one a weekly step", "/year"], [habits(docs).length > 0, "Add your daily habits", "#habits"],
+    ...(socialsOn(docs) ? [[posts(docs).some((p) => p.t), "Write down your first post idea", "/posts"] as [boolean, string, string]] : [])];
   const left = steps.filter(([ok]) => !ok).length;
   return (
     <div><h2>Get ready for 2027</h2><p className="soft">{left ? `${plural(left, "small step")} left.` : "You're ready. Come back tomorrow and check in again."}</p>
@@ -72,6 +75,7 @@ function ShowedUp() {
   return (
     <div><h2>{row > 1 ? "Days in a row" : "Days you showed up"}</h2><div className="big">{row > 1 ? row : all}</div>
       <p>{!all ? "Tap a face above and today counts as your first." : row > 1 ? `${plural(all, "day")} checked in altogether.` : "Miss a day? Just carry on from today."}</p>
+      {row >= 3 && <a className="b q s wa gap" href={whatsapp(`I've checked in on MyPlans ${row} days in a row. I'm planning my 2027 with it, join me: ${siteUrl()}`)} target="_blank" rel="noopener">Share on WhatsApp</a>}
       {now.length > 0 && <><h3 className="gap">To post today</h3>{now.map((p) => <PostRow key={p.id} post={p} />)}</>}</div>
   );
 }
@@ -88,13 +92,31 @@ function Jar() {
   );
 }
 
+/** In the first ten days of a month, a short look back at the month just gone. Closing it hides it on every device. */
+function LookBack() {
+  const docs = useStore((s) => s.docs), patch = useStore((s) => s.patch), m = lookBack(docs), t = new Date(today());
+  if (!m || t.getUTCDate() > 10 || meta(docs).lb === m.key) return null;
+  const top = m.feels.indexOf(Math.max(...m.feels)), close = () => patch("meta", { lb: m.key }, { k: "s" });
+  const text = [`My ${m.name} on MyPlans`, `Checked in on ${m.checked} of ${m.days} days`, `Mostly felt: ${FEEL[top].name.toLowerCase()}`, m.steps > 0 && `${plural(m.steps, "weekly step")} done`, m.habitTicks > 0 && `${plural(m.habitTicks, "habit")} ticked`, m.grateful > 0 && `${plural(m.grateful, "thing")} I was grateful for`, `Plan your year too: ${siteUrl()}`].filter(Boolean).join("\n");
+  return (
+    <div className="card look">
+      <p className="tag">A look back</p><h2>Your {m.name}</h2>
+      <p>You checked in on <b>{m.checked} of {m.days} days</b>, and it mostly felt <b>{FEEL[top].name.toLowerCase()}</b>.</p>
+      <div className="mix feelmix" aria-hidden="true">{m.feels.map((n, i) => n > 0 && <i key={i} style={{ flex: n, background: FEEL[i].color }} />)}</div>
+      <div className="look-n">{[[m.steps, "weekly steps done"], [m.habitTicks, "habits ticked"], [m.grateful, "things you were grateful for"]].filter(([n]) => (n as number) > 0).map(([n, l]) => <div key={l as string}><b>{n}</b><span>{l}</span></div>)}</div>
+      <div className="row"><a className="b wa" href={whatsapp(text)} target="_blank" rel="noopener">Share on WhatsApp</a><button type="button" className="b q" onClick={close}>Close</button></div>
+    </div>
+  );
+}
+
 export function Today() {
   const docs = useStore((s) => s.docs), hour = new Date().getHours(), n = dayOfYear(), name = meta(docs).name?.trim(), word = vision(docs).word;
   return (
     <>
       <Hero title={`${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}${name ? `, ${name}` : ""}`} aside={<Verse />}
         text={<>{n < 1 ? `${plural(1 - n, "day")} to 2027. Start today and you'll already have the habit.` : `${show(today(), { weekday: "long", day: "numeric", month: "long" })}. Day ${n} of 365.`}{word && <> Your word for the year: <b>{word}</b>.</>}</>}>
-        <div className="tdy"><CheckIn /><div className="card"><h2>How your year felt</h2><p className="soft">Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.{n < 1 && " The top row is this December, for practice."}</p><YearGrid /></div></div>
+        <LookBack />
+        <div className="tdy"><div className="col"><CheckIn /><Habits /></div><div className="card"><h2>How your year felt</h2><p className="soft">Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.{n < 1 && " The top row is this December, for practice."}</p><YearGrid /></div></div>
       </Hero>
       <section className="band"><div className="in trio">{started() ? <ThisWeek /> : <GetReady />}<ShowedUp /><Jar /></div></section>
     </>

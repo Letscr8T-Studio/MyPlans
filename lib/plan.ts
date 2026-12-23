@@ -1,5 +1,5 @@
 import { START, at, DAY, partOf, thisPart, today, dayOfYear, iso } from "./dates";
-import type { Day, Docs, Kind, Meta, Post, Project, Vision } from "./types";
+import type { Day, Docs, Habit, Kind, Meta, Post, Project, Vision } from "./types";
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 export const num = (v?: string) => (v == null || v === "" || isNaN(+v) ? null : +v);
@@ -22,6 +22,36 @@ export const daysInARow = (docs: Docs) => {
   if (dayAt(docs, t).feel == null) t -= DAY;
   while (dayAt(docs, t).feel != null) { n++; t -= DAY; }
   return n;
+};
+
+/* habits */
+export const MAX_HABITS = 5;
+export const habits = (docs: Docs) => of<Habit>(docs, "h").sort((a, b) => a.o - b.o);
+export const didHabit = (docs: Docs, t: number, id: string) => !!dayAt(docs, t).hb?.includes(id);
+/** Days in a row this habit was ticked. Today counts once it's ticked; until then the run up to yesterday still stands. */
+export const habitStreak = (docs: Docs, id: string) => {
+  let t = today(), n = 0;
+  if (!didHabit(docs, t, id)) t -= DAY;
+  while (didHabit(docs, t, id)) { n++; t -= DAY; }
+  return n;
+};
+
+/** Social media planner: on when chosen. People from before the question keep it if they already planned posts. */
+export const socialsOn = (docs: Docs) => meta(docs).soc ?? posts(docs).length > 0;
+
+/* the month just gone */
+export interface MonthLook { key: string; name: string; days: number; checked: number; feels: number[]; grateful: number; steps: number; habitTicks: number }
+export const lookBack = (docs: Docs, now = today()): MonthLook | null => {
+  const d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth(), first = Date.UTC(y, m - 1, 1), next = Date.UTC(y, m, 1);
+  const key = iso(first).slice(0, 7), days = Math.round((next - first) / DAY);
+  const inMonth = of<Day>(docs, "d").filter((x) => { const t = at(x.id.slice(1)); return t >= first && t < next; });
+  const checked = inMonth.filter((x) => x.feel != null);
+  if (!checked.length) return null;
+  const feels = [0, 0, 0, 0, 0];
+  for (const x of checked) feels[x.feel!]++;
+  let steps = 0;
+  for (const p of projects(docs)) for (const [w, row] of Object.entries(p.log ?? {})) { const mon = START + +w * 7 * DAY; if (mon >= first && mon < next) for (const n of Object.values(row)) steps += n; }
+  return { key, name: new Date(first).toLocaleDateString("en-GB", { month: "long", timeZone: "UTC" }), days, checked: checked.length, feels, grateful: inMonth.filter((x) => x.good?.trim()).length, steps, habitTicks: inMonth.reduce((n, x) => n + (x.hb?.length ?? 0), 0) };
 };
 
 /* projects */

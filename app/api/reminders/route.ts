@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const { data, error } = await db.rpc("due_reminders");
   if (error) return Response.json({ error: "Could not read reminders" }, { status: 500 });
 
-  const body = JSON.stringify({ title: "How was today?", body: "Tap to check in. It takes a minute.", url: "/today" });
+  const body = JSON.stringify({ title: "How was today?", body: "Tap to check in and tick your habits. It takes a minute.", url: "/today" });
   const subs = data as Sub[], gone: Sub[] = [];
   let sent = 0;
   for (let i = 0; i < subs.length; i += 50) {

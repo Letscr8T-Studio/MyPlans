@@ -12,13 +12,17 @@ export interface Project extends Base {
   unit?: string; from?: string; now?: string; to?: string; by?: string; if?: string; then?: string; notes?: string;
   tasks: Task[]; ms: BigDate[]; log: Record<string, Record<string, number>>;
 }
-export interface Day extends Base { k: "d"; feel?: number | null; good?: string; t0?: string; t1?: string; t2?: string; x0?: boolean; x1?: boolean; x2?: boolean }
+/** `hb` lists the habits ticked that day. */
+export interface Day extends Base { k: "d"; feel?: number | null; good?: string; t0?: string; t1?: string; t2?: string; x0?: boolean; x1?: boolean; x2?: boolean; hb?: string[] }
+/** A small thing done every day, ticked on Today. */
+export interface Habit extends Base { k: "h"; name: string; o: number }
 export interface Post extends Base { k: "c"; t?: string; h?: string; pf?: string; pl?: string; d?: string; st?: number; p?: string; c?: string; r?: string }
 export interface Week extends Base { k: "w"; win?: string; stuck?: string; change?: string; mood?: number }
 export interface Review extends Base { k: "q"; proud?: string; learn?: string; drop?: string; next?: string; [decision: `d_${string}`]: number }
 export interface Vision extends Base { k: "s"; word?: string; pray?: string; best?: string; hard?: string; less?: string; letter?: string; work?: string; life?: string; self?: string }
-export interface Meta extends Base { k: "s"; name?: string; title?: string; why?: string; pal?: string; verse?: boolean; asked?: boolean }
+/** `soc`: show the social media planner. `lb`: the last month whose look-back was closed, as "2027-01". */
+export interface Meta extends Base { k: "s"; name?: string; title?: string; why?: string; pal?: string; verse?: boolean; asked?: boolean; soc?: boolean; lb?: string }
 
-export type Doc = Project | Day | Post | Week | Review | Vision | Meta;
+export type Doc = Project | Day | Post | Week | Review | Vision | Meta | Habit;
 export type Docs = Record<string, Doc>;
 export type Kind = Doc["k"];

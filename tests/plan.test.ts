@@ -1,7 +1,7 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { asText, pack, unpack } from "@/lib/backup";
 import { adopt } from "@/lib/merge";
-import { newProject, pace, progress, score } from "@/lib/plan";
+import { habitStreak, lookBack, newProject, pace, progress, score } from "@/lib/plan";
 import type { Docs } from "@/lib/types";
 import { VERSES } from "@/lib/verses";
 
@@ -22,5 +22,23 @@ test("sums", () => {
   const p = { ...newProject("Shop", "f", 0), from: "10", now: "15", to: "20", tasks: [{ id: "t", t: "Call", s: "", n: 4 }], log: { 0: { t: 2 } } };
   expect(progress(p)).toBe(0.5); expect(score([p], 0)).toBe(0.5); expect(pace(p)).toMatch(/a month from here/);
   expect(progress({ ...p, to: "" })).toBeNull();
+});
+test("habits keep a run of days, and a backup keeps them", () => {
+  const DAY = 864e5, now = Date.UTC(2027, 2, 10), id = (t: number) => "d" + new Date(t).toISOString().slice(0, 10);
+  vi.useFakeTimers(); vi.setSystemTime(now + 12 * 36e5);
+  const h = { id: "h-a", k: "h", name: "Walk", o: 1 }, docs = { [h.id]: h } as unknown as Docs;
+  for (const back of [1, 2, 3]) docs[id(now - back * DAY)] = { id: id(now - back * DAY), k: "d", hb: ["h-a"] } as never;
+  expect(habitStreak(docs, "h-a")).toBe(3); // today not ticked yet, the run up to yesterday stands
+  docs[id(now)] = { id: id(now), k: "d", hb: ["h-a"] } as never;
+  expect(habitStreak(docs, "h-a")).toBe(4);
+  expect(unpack(pack(docs))).toHaveLength(5);
+  vi.useRealTimers();
+});
+test("the month look-back counts last month only", () => {
+  const docs = { dx: { id: "d2027-02-03", k: "d", feel: 4, good: "Rain", hb: ["h-a", "h-b"] }, dy: { id: "d2027-02-04", k: "d", feel: 4 }, dz: { id: "d2027-03-01", k: "d", feel: 0 } } as unknown as Docs;
+  const m = lookBack(docs, Date.UTC(2027, 2, 5));
+  expect(m).toMatchObject({ key: "2027-02", days: 28, checked: 2, grateful: 1, habitTicks: 2 });
+  expect(m?.feels[4]).toBe(2);
+  expect(lookBack(docs, Date.UTC(2027, 4, 5))).toBeNull();
 });
 test("there is a scripture for every week", () => expect(VERSES).toHaveLength(52));

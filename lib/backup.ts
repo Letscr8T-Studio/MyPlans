@@ -10,7 +10,7 @@ export function unpack(text: string): Doc[] | null {
   try {
     const { docs } = JSON.parse(text) as { docs: Doc[] };
     const good = Array.isArray(docs) && docs.length > 0 && docs.every((d) =>
-      d && typeof d.id === "string" && /^[\w-]{1,40}$/.test(d.id) && ["p", "d", "c", "w", "q", "s"].includes(d.k) && (d.k !== "p" || (Array.isArray(d.q) && d.q.length === 4)));
+      d && typeof d.id === "string" && /^[\w-]{1,40}$/.test(d.id) && ["p", "d", "c", "w", "q", "s", "h"].includes(d.k) && (d.k !== "p" || (Array.isArray(d.q) && d.q.length === 4)));
     if (!good) return null;
     return docs.map((d) => (d.k === "p" ? { ...d, name: String(d.name ?? "Project"), o: Number(d.o) || 0, tasks: Array.isArray(d.tasks) ? d.tasks : [], ms: Array.isArray(d.ms) ? d.ms : [], log: d.log ?? {} } : d));
   } catch { return null; }

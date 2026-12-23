@@ -5,6 +5,7 @@ import { Check, Field, Hero, Seg, burst } from "@/components/ui";
 import { ROLE, often } from "@/lib/constants";
 import { DAY, PART_END, START, at, partOf, show, started, thisWeek, today } from "@/lib/dates";
 import { doneCount, num, oneOffs, partGoal, posts, projects, score, weekly } from "@/lib/plan";
+import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
 import type { Project, Week as WeekDoc } from "@/lib/types";
 import { projectHref } from "./Year";
@@ -30,18 +31,16 @@ function Group({ p, w }: { p: Project; w: number }) {
 
 function CheckIn({ w, main }: { w: number; main: Project[] }) {
   const id = `w${w}`, base = { k: "w" }, docs = useStore((s) => s.docs), k = (docs[id] ?? {}) as Partial<WeekDoc>, patch = useStore((s) => s.patch);
-  const copy = async () => {
-    const all = projects(docs).filter((p) => p.q[partOf(w)] !== "p"), s = score(all, w);
-    const text = [`Week ${w + 1} of 2027`, s != null && `${Math.round(s * 100)}% of my weekly steps done`, ...main.filter((p) => num(p.to) != null).map((p) => `${p.name}: ${p.now || 0} of ${p.to} ${p.unit ?? ""}`),
-      k.mood != null && `These three months: ${MOOD[k.mood][1].toLowerCase()}`, k.win && `Went well: ${k.win}`, k.stuck && `Got in the way: ${k.stuck}`, k.change && `Next week: ${k.change}`].filter(Boolean).join("\n");
-    try { await navigator.clipboard.writeText(text); say("Update copied"); } catch { say("Your browser didn't allow copying"); }
-  };
+  const all = projects(docs).filter((p) => p.q[partOf(w)] !== "p"), s = score(all, w);
+  const text = [`Week ${w + 1} of 2027`, s != null && `${Math.round(s * 100)}% of my weekly steps done`, ...main.filter((p) => num(p.to) != null).map((p) => `${p.name}: ${p.now || 0} of ${p.to} ${p.unit ?? ""}`),
+    k.mood != null && `These three months: ${MOOD[k.mood][1].toLowerCase()}`, k.win && `Went well: ${k.win}`, k.stuck && `Got in the way: ${k.stuck}`, k.change && `Next week: ${k.change}`].filter(Boolean).join("\n");
+  const copy = async () => { try { await navigator.clipboard.writeText(text); say("Update copied"); } catch { say("Your browser didn't allow copying"); } };
   return (
     <div className="panel stack"><h2>Weekly check-in</h2><p className="soft">Ten minutes, same time every week.</p>
       {main.filter((p) => num(p.to) != null).map((p) => <Field key={p.id} doc={p.id} name="now" id={`n-${p.id}`} type="number" step="any" inputMode="decimal" label={`${p.name}: ${p.unit || "number"} now`} />)}
       <Field doc={id} name="win" base={base} area label="What went well?" /><Field doc={id} name="stuck" base={base} area label="What got in the way?" /><Field doc={id} name="change" base={base} area label="What will you do differently next week?" />
       <div><b className="sm">How are these three months looking?</b><Seg label="How it looks" options={MOOD} value={k.mood} onPick={(mood) => patch(id, { mood }, base)} /></div>
-      <button type="button" className="b" onClick={copy}>Copy update to send</button><p className="sm soft">Send it to one person who will ask you about it.</p></div>
+      <div className="row"><a className="b wa" href={whatsapp(`${text}\n\nPlanned with MyPlans: ${siteUrl()}`)} target="_blank" rel="noopener">Send on WhatsApp</a><button type="button" className="b q" onClick={copy}>Copy</button></div><p className="sm soft">Send it to one person who will ask you about it.</p></div>
   );
 }
 
