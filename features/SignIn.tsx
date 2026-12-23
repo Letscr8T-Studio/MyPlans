@@ -6,10 +6,13 @@ import { useStore } from "@/lib/store";
 import { canSignIn, supabase } from "@/lib/supabase";
 import { enter } from "@/lib/sync";
 
+/** Where to go after signing in. Only known pages, so a link can't send people somewhere else. */
+const after = () => (new URLSearchParams(location.search).get("next") === "/admin" ? "/admin" : "/today");
+
 /** A code instead of a link: links open in the browser, not in the app on the home screen. */
 export function SignIn() {
   const router = useRouter(), signedIn = useStore((s) => s.ready && s.owner !== "local" && s.save !== "signedout"), [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
-  useEffect(() => { if (signedIn) router.replace("/today"); }, [signedIn, router]);
+  useEffect(() => { if (signedIn) router.replace(after()); }, [signedIn, router]);
   const send = async (e?: React.FormEvent) => {
     e?.preventDefault(); setBusy(true); setError("");
     const { error } = await supabase()!.auth.signInWithOtp({ email: email.trim() });
@@ -22,7 +25,7 @@ export function SignIn() {
     const db = supabase()!, { data, error } = await db.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     if (error || !data.user) { setBusy(false); return setError("That code didn't work. Check it, or ask for a new one."); }
     await enter(db, data.user.id);
-    router.replace("/today");
+    router.replace(after());
   };
   if (!canSignIn) return <main className="sheet"><div className="card stack"><h1>Sign in</h1><p>Sign-in isn&apos;t set up yet. Your plan is saved on this device.</p><Link className="b" href="/today">Go to my plan</Link></div></main>;
   return (

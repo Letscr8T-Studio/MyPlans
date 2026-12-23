@@ -56,9 +56,17 @@ drop policy if exists "own reminders" on public.push_subs;
 create policy "own reminders" on public.push_subs for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
+-- When the hourly reminder job last ran, so the owner's dashboard can show it is working.
+create table if not exists public.job_runs (name text primary key, ran_at timestamptz not null, due int not null default 0);
+alter table public.job_runs enable row level security;
+
 -- Who should get a reminder this hour: it is their chosen time, and they have not checked in today yet.
 create or replace function public.due_reminders() returns table (user_id uuid, endpoint text, p256dh text, auth text)
-language sql security definer set search_path = '' as $$
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare n int;
+begin
+  return query
   update public.push_subs s set last_sent = (now() at time zone z.name)::date
   from pg_catalog.pg_timezone_names z
   where z.name = s.tz
@@ -69,27 +77,92 @@ language sql security definer set search_path = '' as $$
       where d.user_id = s.user_id and d.id = 'd' || to_char(now() at time zone z.name, 'YYYY-MM-DD')
         and jsonb_typeof(d.data -> 'feel') = 'number')
   returning s.user_id, s.endpoint, s.p256dh, s.auth;
-$$;
+  get diagnostics n = row_count;
+  insert into public.job_runs (name, ran_at, due) values ('reminders', now(), n)
+  on conflict (name) do update set ran_at = excluded.ran_at, due = excluded.due;
+end $$;
 
--- 4. The numbers page. Add yourself after you have signed in once:
---    insert into public.admins select id from auth.users where email = 'you@example.com';
+-- 4. The owner's dashboard at /admin. It shows emails and counts, never what anyone wrote.
+-- The owner signs in once with the email code, then runs this file again: the line below makes that account the owner.
+-- To add another owner, change the email in a copy of that line and run it.
 create table if not exists public.admins (user_id uuid primary key references auth.users (id) on delete cascade);
 alter table public.admins enable row level security;
+insert into public.admins select id from auth.users where lower(email) = 'ayibakep@gmail.com' on conflict do nothing;
 
+create or replace function public.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.admins a where a.user_id = auth.uid());
+$$;
+
+-- Everything the owner needs at a glance. "Today" is Lagos time; visits use the database's date.
 create or replace function public.stats() returns jsonb
-language plpgsql security definer set search_path = '' as $$
+language plpgsql stable security definer set search_path = '' as $$
+declare t date := (now() at time zone 'Africa/Lagos')::date;
 begin
-  if not exists (select 1 from public.admins a where a.user_id = auth.uid()) then return null; end if;
-  return jsonb_build_object(
-    'people', (select count(*) from auth.users),
-    'joined_week', (select count(*) from auth.users where created_at > now() - interval '7 days'),
-    'today', (select count(*) from public.visits where day = current_date),
-    'week', (select count(distinct user_id) from public.visits where day > current_date - 7),
-    'could_return', (select count(*) from auth.users where created_at < now() - interval '7 days'),
-    'returned', (select count(distinct v.user_id) from public.visits v join auth.users p on p.id = v.user_id
-                 where p.created_at < now() - interval '7 days' and v.day > current_date - 7),
-    'days', (select jsonb_agg(jsonb_build_object('day', g::date, 'n', (select count(*) from public.visits v where v.day = g::date)) order by g)
-             from generate_series(current_date - 29, current_date, interval '1 day') g));
+  if not public.is_admin() then return null; end if;
+  return (
+    with live as (
+      select d.user_id, d.id, d.data from public.plan_docs d where coalesce(d.data ->> 'del', '0') in ('0', 'false')),
+    days as (
+      select l.user_id, to_date(substr(l.id, 2), 'YYYY-MM-DD') as day, l.data from live l
+      where l.data ->> 'k' = 'd' and l.id ~ '^d[0-9]{4}-[0-9]{2}-[0-9]{2}$'),
+    ins as (select * from days where jsonb_typeof(data -> 'feel') = 'number'),
+    uses as (
+      select (select count(distinct user_id) from live where data ->> 'k' = 'h') as habits,
+             (select count(distinct user_id) from days where coalesce(data ->> 'good', '') <> '') as gratitude,
+             (select count(distinct user_id) from live where data ->> 'k' = 'w') as weekly,
+             (select count(distinct user_id) from live where data ->> 'k' = 'q') as review,
+             (select count(distinct user_id) from live where data ->> 'k' = 'c' or (id = 'meta' and data ->> 'soc' = 'true')) as socials,
+             (select count(distinct user_id) from live where id = 'vision' and coalesce(data ->> 'word', '') <> '') as word,
+             (select count(distinct user_id) from public.push_subs) as reminders)
+    select jsonb_build_object(
+      'people', (select count(*) from auth.users),
+      'joined_today', (select count(*) from auth.users where (created_at at time zone 'Africa/Lagos')::date = t),
+      'joined_week', (select count(*) from auth.users where created_at > now() - interval '7 days'),
+      'today', (select count(*) from public.visits where day = current_date),
+      'week', (select count(distinct user_id) from public.visits where day > current_date - 7),
+      'month', (select count(distinct user_id) from public.visits where day > current_date - 30),
+      'could_return', (select count(*) from auth.users where created_at < now() - interval '7 days'),
+      'returned', (select count(distinct v.user_id) from public.visits v join auth.users p on p.id = v.user_id
+                   where p.created_at < now() - interval '7 days' and v.day > current_date - 7),
+      'set_up', (select count(distinct user_id) from live where id = 'meta' and data ? 'title'),
+      'checked_ever', (select count(distinct user_id) from ins),
+      'regulars', (select count(*) from (select user_id from ins group by user_id having count(*) >= 7) r),
+      'checked_today', (select count(*) from ins where day = t),
+      'checked_week', (select count(distinct user_id) from ins where day > t - 7),
+      'check_ins', (select count(*) from ins),
+      'habit_ticks_week', (select coalesce(sum(jsonb_array_length(data -> 'hb')), 0) from days where day > t - 7 and jsonb_typeof(data -> 'hb') = 'array'),
+      'feels_week', (select jsonb_agg((select count(*) from ins where day > t - 7 and (data ->> 'feel')::int = f) order by f) from generate_series(0, 4) f),
+      'uses', (select to_jsonb(u) from uses u),
+      'phones', (select count(*) from public.push_subs),
+      'hours', (select coalesce(jsonb_object_agg(hour, n), '{}') from (select hour, count(*) n from public.push_subs group by hour) h),
+      'sent_today', (select count(*) from public.push_subs where last_sent = t),
+      'job', (select jsonb_build_object('ran_at', ran_at, 'due', due) from public.job_runs where name = 'reminders'),
+      'db_bytes', pg_database_size(current_database()),
+      'sign_ins_day', (select count(*) from auth.users where last_sign_in_at > now() - interval '1 day'),
+      'days', (select jsonb_agg(jsonb_build_object('day', g::date,
+                 'n', (select count(*) from public.visits v where v.day = g::date),
+                 'joined', (select count(*) from auth.users p where (p.created_at at time zone 'Africa/Lagos')::date = g::date),
+                 'checked', (select count(*) from ins where ins.day = g::date)) order by g)
+               from generate_series(current_date - 29, current_date, interval '1 day') g)));
+end $$;
+
+-- One row per person: email and counts only, never what they wrote.
+create or replace function public.admin_people() returns table
+  (email text, joined timestamptz, last_seen date, days_opened int, check_ins int, habits int, projects int, reminders boolean)
+language plpgsql stable security definer set search_path = '' as $$
+#variable_conflict use_column
+begin
+  if not public.is_admin() then return; end if;
+  return query
+  select p.email::text, p.created_at,
+    (select max(v.day) from public.visits v where v.user_id = p.id),
+    (select count(*)::int from public.visits v where v.user_id = p.id),
+    (select count(*)::int from public.plan_docs d where d.user_id = p.id and d.data ->> 'k' = 'd' and jsonb_typeof(d.data -> 'feel') = 'number'),
+    (select count(*)::int from public.plan_docs d where d.user_id = p.id and d.data ->> 'k' = 'h' and coalesce(d.data ->> 'del', '0') in ('0', 'false')),
+    (select count(*)::int from public.plan_docs d where d.user_id = p.id and d.data ->> 'k' = 'p' and coalesce(d.data ->> 'del', '0') in ('0', 'false')),
+    exists (select 1 from public.push_subs s where s.user_id = p.id)
+  from auth.users p order by p.created_at desc limit 2000;
 end $$;
 
 -- 5. Delete my account and everything in it.
@@ -99,9 +172,9 @@ language sql security definer set search_path = '' as $$
 $$;
 
 -- Who may call what.
-revoke all on function public.save_docs(jsonb), public.touch(), public.stats(), public.delete_my_account(), public.due_reminders() from public, anon, authenticated;
-grant execute on function public.save_docs(jsonb), public.touch(), public.stats(), public.delete_my_account() to authenticated;
+revoke all on function public.save_docs(jsonb), public.touch(), public.stats(), public.admin_people(), public.is_admin(), public.delete_my_account(), public.due_reminders() from public, anon, authenticated;
+grant execute on function public.save_docs(jsonb), public.touch(), public.stats(), public.admin_people(), public.is_admin(), public.delete_my_account() to authenticated;
 grant execute on function public.due_reminders() to service_role;
-revoke all on public.plan_docs, public.push_subs, public.visits, public.admins from anon, authenticated;
+revoke all on public.plan_docs, public.push_subs, public.visits, public.admins, public.job_runs from anon, authenticated;
 grant select, insert, update, delete on public.plan_docs, public.push_subs to authenticated;
-grant all on public.plan_docs, public.push_subs, public.visits, public.admins to service_role;
+grant all on public.plan_docs, public.push_subs, public.visits, public.admins, public.job_runs to service_role;

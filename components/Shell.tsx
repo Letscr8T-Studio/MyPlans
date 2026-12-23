@@ -6,7 +6,7 @@ import { Dialog } from "./ui";
 import { CONTACT_EMAIL } from "@/lib/constants";
 import { hasPlan, socialsOn } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
-import { canSignIn } from "@/lib/supabase";
+import { canSignIn, supabase } from "@/lib/supabase";
 import { Footer } from "./Footer";
 import { SetupSheet } from "./SetupSheet";
 
@@ -35,6 +35,9 @@ export function Shell({ children }: { children: ReactNode }) {
   const soc = useStore((s) => socialsOn(s.docs)), tabs = soc ? TABS : TABS.filter(([href]) => href !== "/posts");
   useEffect(() => { if (ready && out) router.replace("/signin"); else if (ready && empty && path !== "/settings") router.replace("/start"); }, [ready, out, empty, path, router]);
   useEffect(() => { scrollTo(0, 0); }, [path]);
+  // Only the owner sees the dashboard link. Asked once, the first time More opens.
+  const [admin, setAdmin] = useState(false), [asked, setAsked] = useState(false);
+  useEffect(() => { if (!more || asked || out) return; setAsked(true); void supabase()?.rpc("is_admin").then(({ data }) => setAdmin(data === true)); }, [more, asked, out]);
   return (
     <>
       <header id="top"><div className="band flat"><div className="in bar">
@@ -48,7 +51,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </nav>
         <Link id="stat" href={canSignIn && (save === "device" || save === "signedout") ? "/signin" : "/settings"}>{save === "device" && canSignIn ? "Sign in to keep your plan safe" : SAVED[save]}</Link>
       </div></div></header>
-      {more && <Dialog title="More" onClose={() => setMore(false)}><div>{MORE.map(([href, text, about]) => <div className="li" key={href}><Link className="g" href={href} onClick={() => setMore(false)}><b>{text}</b><br /><span className="tag">{about}</span></Link></div>)}</div><button type="button" className="b q" onClick={() => setMore(false)}>Close</button></Dialog>}
+      {more && <Dialog title="More" onClose={() => setMore(false)}><div>{[...(admin ? [["/admin", "Owner dashboard", "Sign-ups, who keeps coming back, and if reminders are working"] as [string, string, string]] : []), ...MORE].map(([href, text, about]) => <div className="li" key={href}><Link className="g" href={href} onClick={() => setMore(false)}><b>{text}</b><br /><span className="tag">{about}</span></Link></div>)}</div><button type="button" className="b q" onClick={() => setMore(false)}>Close</button></Dialog>}
       <main id="app">{ready && !out && (!empty || path === "/settings") ? <>{children}<SetupSheet /></> : <div className="open">Opening your plan</div>}</main>
       <Footer />
     </>

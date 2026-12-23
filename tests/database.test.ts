@@ -16,7 +16,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls; create schema auth;
     grant usage on schema auth, public to anon, authenticated, service_role;
-    create table auth.users (id uuid primary key, email text, created_at timestamptz default now());
+    create table auth.users (id uuid primary key, email text, created_at timestamptz default now(), last_sign_in_at timestamptz default now());
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.uid', true), '')::uuid $$;
     insert into auth.users values ('${A}', 'a@x.com', now() - interval '10 days'), ('${B}', 'b@x.com', now());`);
   const sql = readFileSync("supabase/schema.sql", "utf8");
@@ -56,6 +56,23 @@ test("the numbers page is for admins only and holds no plan text", async () => {
   expect(s.days).toHaveLength(30);
   await expect(as(B, "select * from admins")).rejects.toThrow(/permission denied/);
   await expect(as(B, "select * from visits")).rejects.toThrow(/permission denied/);
+  await expect(as(B, "select * from job_runs")).rejects.toThrow(/permission denied/);
+});
+
+test("the owner's dashboard counts use and lists people, but shows no words", async () => {
+  const day = (await db.query<{ d: string }>("select to_char(now() at time zone 'Africa/Lagos', 'YYYY-MM-DD') d")).rows[0].d;
+  await save(B, { id: "meta", k: "s", u: 1, title: "B's 2027", soc: true }, { id: "d" + day, k: "d", u: 1, feel: 0, good: "My secret", hb: ["h-1", "h-2"] }, { id: "h-1", k: "h", u: 1, name: "Pray" }, { id: "h-2", k: "h", u: 1, name: "Gone", del: 1 });
+  expect((await as(B, "select is_admin() a"))[0].a).toBe(false);
+  expect(await as(B, "select * from admin_people()")).toHaveLength(0);
+  expect((await as(A, "select is_admin() a"))[0].a).toBe(true);
+  const s = (await as(A, "select stats() s"))[0].s as Record<string, unknown>;
+  expect(s).toMatchObject({ set_up: 1, checked_today: 1, checked_ever: 1, habit_ticks_week: 2, uses: { habits: 1, gratitude: 1, socials: 1 } });
+  expect((s.feels_week as number[])[0]).toBe(1);
+  expect(JSON.stringify(s)).not.toContain("secret");
+  const people = await as(A, "select * from admin_people()");
+  expect(people).toHaveLength(2);
+  expect(people.find((p) => p.email === "b@x.com")).toMatchObject({ check_ins: 1, habits: 1, days_opened: 1 });
+  expect(JSON.stringify(people)).not.toContain("secret");
 });
 
 test("reminders go once, at the right hour, and not after a check-in", async () => {
@@ -67,6 +84,7 @@ test("reminders go once, at the right hour, and not after a check-in", async () 
   await expect(as(A, "select * from due_reminders()")).rejects.toThrow(/permission denied/);
   const due = async () => (await db.query("select * from due_reminders()")).rows;
   expect(await due()).toHaveLength(1); expect(await due()).toHaveLength(0);
+  expect((await db.query("select due from job_runs where name = 'reminders'")).rows).toEqual([{ due: 0 }]);
   await db.exec("update push_subs set last_sent = null");
   const day = (await db.query<{ d: string }>("select to_char(now() at time zone 'Africa/Lagos', 'YYYY-MM-DD') d")).rows[0].d;
   await save(A, { id: "d" + day, k: "d", u: 1, feel: 1 });

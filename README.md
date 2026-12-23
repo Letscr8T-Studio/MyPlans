@@ -26,7 +26,7 @@ Open http://localhost:3000. Without any settings the whole app works, saved on t
 Turn these on when you are ready:
 
 - **Daily reminders.** Run `npm run keys`, add the VAPID values, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` in Vercel, and redeploy. Then fill in and run `supabase/reminders.sql`.
-- **Your numbers.** Sign in once, then run the `insert into public.admins` line from `schema.sql` with your email. The numbers are at `/stats`.
+- **Owner dashboard.** Sign in once with the owner's email (the code sign-in, no password), then run `schema.sql` again: it makes that email the owner. The dashboard is at `/admin`, and in the More menu for the owner. To add another owner, run the `insert into public.admins` line with their email.
 
 ## Bring in a plan from the first version
 

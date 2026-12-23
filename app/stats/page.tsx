@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import { Stats } from "@/features/Stats";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Numbers", robots: { index: false } };
-export default function Page() { return <Stats />; }
+/** The old address for the owner's numbers. */
+export default function Page() { redirect("/admin"); }
