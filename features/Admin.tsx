@@ -96,7 +96,7 @@ export function Admin() {
     <main className="sheet"><div className="card stack"><h1>Owner dashboard</h1>
       {st === "out" ? <p>Sign in with the owner&apos;s email to see how MyPlans is doing. You&apos;ll get a code by email, no password.</p>
         : <><p>You&apos;re signed in as <b className="break">{st.no}</b>, which isn&apos;t an owner account.</p><p className="soft sm">If this is your email: in Supabase, open SQL Editor and run <code>supabase/schema.sql</code> again. It makes {CONTACT_EMAIL} the owner once that email has signed in.</p></>}
-      <div className="row">{st === "out" ? <Link className="b" href="/signin?next=/admin">Sign in</Link> : <Link className="b" href="/settings">Sign out in Settings</Link>}<Link className="l" href="/today">Back to my plan</Link></div></div></main>);
+      <div className="row">{st === "out" ? <Link className="b" href="/signin?next=/admin">Sign in</Link> : <Link className="b" href="/settings">Sign out in Settings</Link>}<Link className="l" href="/today">Open the planner</Link></div></div></main>);
   const { s, people, me } = st, back = s.could_return ? pc(s.returned, s.could_return) : null, feels = s.feels_week.reduce((a, b) => a + b, 0);
   const funnel: [string, number][] = [["Signed up", s.people], ["Made a plan", s.set_up], ["Checked in at least once", s.checked_ever], ["Checked in on 7 or more days", s.regulars], ["Opened it this week", s.week]];
   const uses: [string, number][] = [["Daily habits", s.uses.habits], ["Gratitude", s.uses.gratitude], ["Weekly check-in", s.uses.weekly], ["Three-month review", s.uses.review], ["Word for the year", s.uses.word], ["Social post planner", s.uses.socials], ["Reminders on", s.uses.reminders]];
@@ -104,7 +104,7 @@ export function Admin() {
   return (
     <main className="ad">
       <section className="hero"><div className="band"><div className="in stack">
-        <div className="row sp"><Link className="l" href="/today">Back to my plan</Link><button type="button" className="b q s" onClick={() => { setSt("loading"); void load(); }}>Refresh</button></div>
+        <div className="row sp"><Link className="l" href="/today">Open the planner</Link><button type="button" className="b q s" onClick={() => { setSt("loading"); void load(); }}>Refresh</button></div>
         <div><p className="tag">Owner dashboard · {me}</p><h1>{s.people} {s.people === 1 ? "person has" : "people have"} signed up</h1>
           <p className="lead gap">{s.today} opened MyPlans today and {s.checked_today} checked in. {back == null ? "Come back once people have been here a week to see who keeps coming." : `${back}% of people who joined over a week ago came back this week.`}</p></div>
         <Health s={s} />

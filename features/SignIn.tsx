@@ -2,19 +2,30 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { hasRealPlan } from "@/lib/plan";
+import { hasPlan, hasRealPlan } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 import { canSignIn, supabase } from "@/lib/supabase";
 import { enter } from "@/lib/sync";
 
-/** Where to go after signing in. Only known pages, so a link can't send people somewhere else. */
-const after = () => (new URLSearchParams(location.search).get("next") === "/admin" ? "/admin" : "/today");
+/**
+ * Where to go after signing in. Only known pages, so a link can't send people somewhere else.
+ * The owner without a plan of their own goes to the dashboard, not the setup questions.
+ */
+async function after() {
+  if (new URLSearchParams(location.search).get("next") === "/admin") return "/admin";
+  const s = useStore.getState();
+  if (s.owner !== "local" && !hasPlan(s.docs)) {
+    const { data } = await supabase()!.rpc("is_admin").then((r) => r, () => ({ data: false }));
+    if (data === true) return "/admin";
+  }
+  return "/today";
+}
 
 /** A code instead of a link: links open in the browser, not in the app on the home screen. */
 export function SignIn() {
   const router = useRouter(), signedIn = useStore((s) => s.ready && s.owner !== "local" && s.save !== "signedout"), [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
   const mine = useStore((s) => s.ready && s.owner === "local" && hasRealPlan(s.docs)), [failed, setFailed] = useState(false);
-  useEffect(() => { if (signedIn) router.replace(after()); }, [signedIn, router]);
+  useEffect(() => { if (signedIn) void after().then((to) => router.replace(to)); }, [signedIn, router]);
   const send = async (e?: React.FormEvent) => {
     e?.preventDefault(); setBusy(true); setError(""); setFailed(false);
     let error: { code?: string } | null = null;
@@ -30,7 +41,7 @@ export function SignIn() {
     const db = supabase()!, { data, error } = await db.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: "email" });
     if (error || !data.user) { setBusy(false); return setError("That code didn't work. Check it, or ask for a new one."); }
     await enter(db, data.user.id);
-    router.replace(after());
+    router.replace(await after());
   };
   if (!canSignIn) return <main className="sheet"><div className="card stack"><h1>Sign in</h1><p>Sign-in isn&apos;t set up yet. Your plan is saved on this device.</p><Link className="b" href="/today">Go to my plan</Link></div></main>;
   return (
