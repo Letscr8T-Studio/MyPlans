@@ -56,7 +56,7 @@ drop policy if exists "own reminders" on public.push_subs;
 create policy "own reminders" on public.push_subs for all to authenticated
   using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
--- Who should get a reminder this hour: it is their chosen time, and they have not coloured in today yet.
+-- Who should get a reminder this hour: it is their chosen time, and they have not checked in today yet.
 create or replace function public.due_reminders() returns table (user_id uuid, endpoint text, p256dh text, auth text)
 language sql security definer set search_path = '' as $$
   update public.push_subs s set last_sent = (now() at time zone z.name)::date

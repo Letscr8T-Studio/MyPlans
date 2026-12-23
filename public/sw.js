@@ -40,7 +40,7 @@ self.addEventListener("fetch", (e) => {
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data.json(); } catch { /* use the words below */ }
-  e.waitUntil(self.registration.showNotification(d.title || "How was today?", { body: d.body || "Tap to colour it in.", icon: "/icon-192.png", badge: "/badge.png", tag: "daily", data: { url: d.url || "/today" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "How was today?", { body: d.body || "Tap to check in.", icon: "/icon-192.png", badge: "/badge.png", tag: "daily", data: { url: d.url || "/today" } }));
 });
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();

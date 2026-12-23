@@ -54,7 +54,7 @@ const START = canSignIn ? "/signin" : "/start";
 const STEPS: [string, string][] = [
   ["Choose three things", "Write down everything you want from 2027, then pick the three that matter most for the next three months."],
   ["Give each one a weekly step", "Small and clear: call five shops, save every Friday, pray before your phone. Tick them off as you go."],
-  ["Check in for a minute a day", "Tap how today felt, write one thing you're grateful for, and watch your year fill with colour."],
+  ["Check in for a minute a day", "Tap how today felt, write one thing you're grateful for, and see how your whole year felt."],
 ];
 const RESEARCH: [string, string, string][] = [
   ["35 years", "of goal research agree: a specific, hard goal beats “do my best”. So MyPlans asks for a number.", "Locke and Latham, 2002"],
@@ -84,7 +84,7 @@ export function Landing() {
         <div className="lp-stage">
           <Phone />
           <div className="chip c1"><Tick d={2.9} /><div><b>12 days in a row</b><span>Keep it going</span></div></div>
-          <div className="chip c2 year"><div><b>Your year in colour</b><Dots months={3} days={14} upTo={33} /></div></div>
+          <div className="chip c2 year"><div><b>How your year felt</b><Dots months={3} days={14} upTo={33} /></div></div>
         </div>
       </div></section>
 
@@ -98,7 +98,7 @@ export function Landing() {
         <p className="lp-eye">Everything in one place</p>
         <h2>Built for the way your year actually goes.</h2>
         <div className="bento">
-          <Tile k="t-day" title="A minute a day" text="Tap a face for how today felt. Every day takes its colour, so you can see your whole year at a glance.">
+          <Tile k="t-day" title="A minute a day" text="Tap a face for how today felt. Each day becomes a coloured dot, so you can see how your whole year felt at a glance.">
             <div className="mini-faces">{FEEL.map((f, i) => <span key={f.name} data-on={i === 0 || undefined}><Face feel={i} /><small>{f.name}</small></span>)}</div><Dots months={6} days={24} upTo={118} />
           </Tile>
           <Tile k="t-week" title="Weekly steps you can tick" text="Big goals become small steps. Tick them off, and see if the three months are on track.">

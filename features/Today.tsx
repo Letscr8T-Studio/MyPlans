@@ -18,7 +18,7 @@ function CheckIn() {
     patch(id, { feel: same ? null : n }, base);
     if (same) return;
     burst(el);
-    if (first) { const r = daysInARow(useStore.getState().docs); say(r > 1 ? `${r} days in a row` : "Today is coloured in"); }
+    if (first) { const r = daysInARow(useStore.getState().docs); say(r > 1 ? `${r} days in a row` : "Checked in for today"); }
   };
   const done = (i: 0 | 1 | 2, el: Element) => {
     const next = { ...d, [`x${i}`]: !d[`x${i}`] };
@@ -48,7 +48,7 @@ function GetReady() {
     [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each one a weekly step", "/year"], [posts(docs).some((p) => p.t), "Write down your first post idea", "/posts"]];
   const left = steps.filter(([ok]) => !ok).length;
   return (
-    <div><h2>Get ready for 2027</h2><p className="soft">{left ? `${plural(left, "small step")} left.` : "You're ready. Come back tomorrow and colour in another day."}</p>
+    <div><h2>Get ready for 2027</h2><p className="soft">{left ? `${plural(left, "small step")} left.` : "You're ready. Come back tomorrow and check in again."}</p>
       {steps.map(([ok, text, href]) => <div className="li" key={text}><span className="ck" data-on={ok || undefined} /><Link className={`g${ok ? " done" : ""}`} href={href}>{text}</Link></div>)}
     </div>
   );
@@ -71,7 +71,7 @@ function ShowedUp() {
   const docs = useStore((s) => s.docs), all = checkIns(docs).length, row = daysInARow(docs), now = posts(docs).filter((p) => p.d && at(p.d) === today());
   return (
     <div><h2>{row > 1 ? "Days in a row" : "Days you showed up"}</h2><div className="big">{row > 1 ? row : all}</div>
-      <p>{!all ? "Tap a face above and today counts as your first." : row > 1 ? `${plural(all, "day")} coloured in altogether.` : "Miss a day? Just carry on from today."}</p>
+      <p>{!all ? "Tap a face above and today counts as your first." : row > 1 ? `${plural(all, "day")} checked in altogether.` : "Miss a day? Just carry on from today."}</p>
       {now.length > 0 && <><h3 className="gap">To post today</h3>{now.map((p) => <PostRow key={p.id} post={p} />)}</>}</div>
   );
 }
@@ -94,7 +94,7 @@ export function Today() {
     <>
       <Hero title={`${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}${name ? `, ${name}` : ""}`} aside={<Verse />}
         text={<>{n < 1 ? `${plural(1 - n, "day")} to 2027. Start today and you'll already have the habit.` : `${show(today(), { weekday: "long", day: "numeric", month: "long" })}. Day ${n} of 365.`}{word && <> Your word for the year: <b>{word}</b>.</>}</>}>
-        <div className="tdy"><CheckIn /><div className="card"><h2>Your year in colour</h2><p className="soft">Every day takes the colour of how it felt. Tap a day to read it back.{n < 1 && " The top row is this December, for practice."}</p><YearGrid /></div></div>
+        <div className="tdy"><CheckIn /><div className="card"><h2>How your year felt</h2><p className="soft">Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.{n < 1 && " The top row is this December, for practice."}</p><YearGrid /></div></div>
       </Hero>
       <section className="band"><div className="in trio">{started() ? <ThisWeek /> : <GetReady />}<ShowedUp /><Jar /></div></section>
     </>

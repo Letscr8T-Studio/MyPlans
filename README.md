@@ -1,6 +1,6 @@
 # MyPlans
 
-A yearly planner people can put on their home screen. They pick three things, take small weekly steps, plan posts, and colour in every day of 2027.
+A yearly planner people can put on their home screen. They pick three things, take small weekly steps, plan posts, and check in each day with how it felt.
 
 Next.js (App Router), TypeScript, Zustand and Supabase. Plans are saved on the device first, so it works with bad network, and sync to the person's account after they sign in.
 
@@ -26,7 +26,6 @@ Open http://localhost:3000. Without any settings the whole app works, saved on t
 Turn these on when you are ready:
 
 - **Daily reminders.** Run `npm run keys`, add the VAPID values, `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` in Vercel, and redeploy. Then fill in and run `supabase/reminders.sql`.
-- **Support button.** Set `NEXT_PUBLIC_SUPPORT_URL` to your Selar Show Love or Paystack page.
 - **Your numbers.** Sign in once, then run the `insert into public.admins` line from `schema.sql` with your email. The numbers are at `/stats`.
 
 ## Bring in a plan from the first version

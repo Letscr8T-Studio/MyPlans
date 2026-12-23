@@ -21,6 +21,6 @@ export function Reminders({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="stack"><h2>Daily reminder</h2>
       {!signedIn ? <p className="soft">Sign in first, then choose a time.</p> : !able ? <p className="soft">On iPhone, add MyPlans to your home screen first, then open it from there and come back here.</p>
-        : <><label htmlFor="r-h">Remind me to colour in my day<select id="r-h" disabled={busy} value={hour ?? ""} onChange={(e) => pick(e.target.value)}><option value="">Don&apos;t remind me</option>{TIMES.map(([h, t]) => <option key={h} value={h}>{t}</option>)}</select></label><p className="soft sm">You won&apos;t get one on days you&apos;ve already checked in.</p></>}</div>
+        : <><label htmlFor="r-h">Remind me to check in<select id="r-h" disabled={busy} value={hour ?? ""} onChange={(e) => pick(e.target.value)}><option value="">Don&apos;t remind me</option>{TIMES.map(([h, t]) => <option key={h} value={h}>{t}</option>)}</select></label><p className="soft sm">You won&apos;t get one on days you&apos;ve already checked in.</p></>}</div>
   );
 }

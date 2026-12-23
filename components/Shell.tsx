@@ -8,7 +8,6 @@ import { hasPlan } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
 import { Footer } from "./Footer";
-import { SupportCard } from "./Cards";
 import { SetupSheet } from "./SetupSheet";
 
 const TABS: [string, string, string][] = [
@@ -49,7 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
         <Link id="stat" href={canSignIn && (save === "device" || save === "signedout") ? "/signin" : "/settings"}>{save === "device" && canSignIn ? "Sign in to keep your plan safe" : SAVED[save]}</Link>
       </div></div></header>
       {more && <Dialog title="More" onClose={() => setMore(false)}><div>{MORE.map(([href, text, about]) => <div className="li" key={href}><Link className="g" href={href} onClick={() => setMore(false)}><b>{text}</b><br /><span className="tag">{about}</span></Link></div>)}</div><button type="button" className="b q" onClick={() => setMore(false)}>Close</button></Dialog>}
-      <main id="app">{ready && !out && (!empty || path === "/settings") ? <>{children}<SupportCard /><SetupSheet /></> : <div className="open">Opening your plan</div>}</main>
+      <main id="app">{ready && !out && (!empty || path === "/settings") ? <>{children}<SetupSheet /></> : <div className="open">Opening your plan</div>}</main>
       <Footer />
     </>
   );
