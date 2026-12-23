@@ -13,7 +13,8 @@ export const FEEL = [
   { name: "Hard", color: "#b49bf0", mouth: "M21 44q11-12 22 0" },
 ];
 export const PALETTES = [
-  { id: "", name: "Sorbet", a: "#d3205f", b: "#ffdce8" },
+  { id: "", name: "Paper", a: "#16140f", b: "#f5f1e9" },
+  { id: "sorbet", name: "Sorbet", a: "#d3205f", b: "#ffdce8" },
   { id: "citrus", name: "Citrus", a: "#cf4410", b: "#ffe3c7" },
   { id: "garden", name: "Garden", a: "#12774a", b: "#cff2d8" },
   { id: "ocean", name: "Ocean", a: "#1c5bd0", b: "#cfe9ff" },

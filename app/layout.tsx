@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/gabarito";
 import "@fontsource-variable/figtree";
+import "@fontsource-variable/newsreader";
 import "./globals.css";
 import { Provider } from "@/components/Provider";
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "MyPlans", statusBarStyle: "default" },
   icons: { icon: "/icon-192.png?v=2", apple: "/apple-icon.png?v=2" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffdce8" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#f5f1e9" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="en" suppressHydrationWarning><body><Provider>{children}</Provider></body></html>;
