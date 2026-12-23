@@ -4,13 +4,12 @@ import { useState } from "react";
 import { Check, Field, Hero, Seg, burst } from "@/components/ui";
 import { ROLE, often } from "@/lib/constants";
 import { DAY, PART_END, START, at, partOf, show, started, thisWeek, today } from "@/lib/dates";
-import { doneCount, num, oneOffs, partGoal, posts, projects, score, weekly } from "@/lib/plan";
+import { doneCount, num, oneOffs, partGoal, projects, score, weekly } from "@/lib/plan";
 import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
 import type { Project, Week as WeekDoc } from "@/lib/types";
 import { projectHref } from "./Year";
 import { tick, toggleDate, toggleTask } from "./actions";
-import { PostRow } from "./posts/PostRow";
 
 const MOOD = [[0, "On track"], [1, "Wobbling"], [2, "Off track"]] as const;
 
@@ -46,13 +45,12 @@ function CheckIn({ w, main }: { w: number; main: Project[] }) {
 
 export function Week() {
   const docs = useStore((s) => s.docs), [w, setW] = useState(thisWeek), part = partOf(w), from = START + w * 7 * DAY, to = from + 6 * DAY;
-  const list = projects(docs).filter((p) => p.q[part] !== "p").sort((a, b) => (a.q[part] === "f" ? 0 : 1) - (b.q[part] === "f" ? 0 : 1)), s = score(list, w), out = posts(docs).filter((c) => c.d && at(c.d) >= from && at(c.d) <= to);
+  const list = projects(docs).filter((p) => p.q[part] !== "p").sort((a, b) => (a.q[part] === "f" ? 0 : 1) - (b.q[part] === "f" ? 0 : 1)), s = score(list, w);
   const note = w % 13 === 12 ? "This is a review week. Rest, look back, then choose what comes next." : !started() ? "Not started yet, so set it up now." : s == null ? "" : `${Math.round(s * 100)}% of weekly steps done.`;
   return (
     <>
       <Hero title={`Week ${w + 1}`} text={`${show(from)} to ${show(to)}. ${note}`} aside={<div className="row"><button type="button" className="b q" disabled={!w} onClick={() => setW(w - 1)}>Previous</button><button type="button" className="b q" disabled={w === 51} onClick={() => setW(w + 1)}>Next</button>{w !== thisWeek() && <button type="button" className="b" onClick={() => setW(thisWeek())}>This week</button>}</div>} />
-      <section className="band"><div className="in two"><div><h2>What moves things forward</h2>{list.map((p) => <Group key={p.id} p={p} w={w} />)}{!list.length && <p className="soft gap">No goals for these months yet.</p>}
-        {out.length > 0 && <div className="grp"><h3>Posts this week</h3>{out.map((c) => <PostRow key={c.id} post={c} />)}</div>}</div>
+      <section className="band"><div className="in two"><div><h2>What moves things forward</h2>{list.map((p) => <Group key={p.id} p={p} w={w} />)}{!list.length && <p className="soft gap">No goals for these months yet.</p>}</div>
         <CheckIn key={w} w={w} main={list.filter((p) => p.q[part] === "f")} /></div></section>
     </>
   );

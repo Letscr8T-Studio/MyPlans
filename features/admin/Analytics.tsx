@@ -42,7 +42,7 @@ export function Analytics() {
         <div className="adm-card">
           <div className="adm-card-h"><h2>What people use</h2></div>
           <p className="adm-sub">People who have used each part at least once.</p>
-          <Bars of={Math.max(1, s.people)} rows={[["Daily habits", s.uses.habits], ["Gratitude", s.uses.gratitude], ["Weekly check-in", s.uses.weekly], ["My 2027 (look back or letter)", s.uses.vision], ["Three-month review", s.uses.review], ["Social post planner", s.uses.socials], ["Reminders on", s.uses.reminders]]
+          <Bars of={Math.max(1, s.people)} rows={[["Daily habits", s.uses.habits], ["Gratitude", s.uses.gratitude], ["Weekly check-in", s.uses.weekly], ["My 2027 (look back or letter)", s.uses.vision], ["Three-month review", s.uses.review], ["Reminders on", s.uses.reminders]]
             .sort((a, b) => (b[1] as number) - (a[1] as number)).map(([l, n]) => ({ label: l as string, value: n as number, note: `${pc(n as number, s.people)}%` }))} />
         </div>
       </section>

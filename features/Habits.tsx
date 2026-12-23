@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CardHead, Check, Dialog, Field, Hero, burst } from "@/components/ui";
-import { DAY, show, today } from "@/lib/dates";
+import { DAY, YEAR, show, today } from "@/lib/dates";
 import { MAX_HABITS, dayAt, dayId, habitStreak, habits, plural, uid } from "@/lib/plan";
 import { say, useStore } from "@/lib/store";
 import type { Habit } from "@/lib/types";
@@ -60,10 +60,12 @@ function Record() {
   const docs = useStore((s) => s.docs), list = habits(docs), t = today(), now = new Date(t);
   const thisMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
   // The first month worth showing: the earliest day anything was ticked, or this month.
-  const first = Object.values(docs).reduce((m, d) => {
+  const earliest = Object.values(docs).reduce((m, d) => {
     if (d.k !== "d" || d.del || !(d as { hb?: string[] }).hb?.length) return m;
     const x = new Date(d.id.slice(1)); return Math.min(m, x.getUTCFullYear() * 12 + x.getUTCMonth());
   }, thisMonth);
+  // Once 2027 begins, December 2026 was practice, so the calendar starts at January.
+  const jan = YEAR * 12, first = thisMonth >= jan ? Math.max(earliest, jan) : earliest;
   const [month, setMonth] = useState(thisMonth);
   if (!list.length) return null;
   const y = Math.floor(month / 12), m = month % 12, start = Date.UTC(y, m, 1), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -78,6 +80,7 @@ function Record() {
         <b aria-live="polite">{name}</b>
         <button type="button" className="l" onClick={() => setMonth(month + 1)} disabled={isNow} aria-label="Next month">›</button>
       </div>
+      {month < jan && <p className="soft sm">Practice month. Your calendar starts on 1 January 2027.</p>}
       {list.map((h) => {
         const on = days.map((d) => (dayAt(docs, d).hb ?? []).includes(h.id)), n = on.filter(Boolean).length;
         return (

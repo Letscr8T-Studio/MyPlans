@@ -39,7 +39,7 @@ function Phone() {
         <div className="ph-card"><b>My 3 for January to March</b>
           {[["Launch my business", "6 of 10 customers", 60], ["Save 300,000 naira", "₦135,000 saved", 45], ["Pray every morning", "48 of 60 mornings", 80]].map(([t, n, w], i) => <div className="ph-goal" key={t as string}><div><span>{t}</span><small>{n}</small></div><i><b style={{ "--w": `${w}%`, "--d": `${0.5 + i * 0.25}s` } as CSSProperties} /></i></div>)}
         </div>
-        <div className="ph-tabs">{["Today", "Year", "Week", "Socials", "More"].map((t, i) => <span key={t} data-on={i === 0 || undefined}>{t}</span>)}</div>
+        <div className="ph-tabs">{["Today", "Goals", "Habits", "Journal", "More"].map((t, i) => <span key={t} data-on={i === 0 || undefined}>{t}</span>)}</div>
       </div>
     </div>
   );
@@ -104,8 +104,8 @@ export function Landing() {
           <Tile k="t-week" title="Weekly steps you can tick" text="Big goals become small steps. Tick them off, and see if the three months are on track.">
             {[["Call five shops", "3 of 3", 1], ["Save every Friday", "1 of 1", 1], ["Pray before my phone", "4 of 7", 0]].map(([t, n, ok]) => <div className="row-tk" key={t as string}><Tick d={0} off={!ok} /><span>{t}</span><small>{n}</small></div>)}
           </Tile>
-          <Tile k="t-social" title="Plan your socials" text="Plan posts for Instagram, TikTok, YouTube and LinkedIn on one calendar. Keep ideas for later.">
-            {[["Tue", "Why I started", "Instagram", "Posted", 3], ["Thu", "Three mistakes I made", "LinkedIn", "Ready", 2], ["Sat", "A customer's story", "TikTok", "Idea", 0]].map(([d, t, pf, s, n]) => <div className="row-post" key={d as string}><time>{d}</time><span>{t}<small>{pf}</small></span><i className={`po pill s${n}`}>{s}</i></div>)}
+          <Tile k="t-social" title="Daily habits" text="Up to five small things you want to do every day. Tick them, keep your run going, and see each month fill up.">
+            {[["Pray", "21 days in a row", 1], ["Read for 10 minutes", "9 days in a row", 1], ["Walk", "18 of 31 days", 0]].map(([t, n, ok]) => <div className="row-tk" key={t as string}><Tick d={0} off={!ok} /><span>{t}</span><small>{n}</small></div>)}
           </Tile>
           <Tile k="t-jar" title="A gratitude jar" text="Write one thing you're grateful for each day. On harder days, an old one comes back to you.">
             <figure className="note"><blockquote>“My sister called just to laugh.”</blockquote><figcaption>3 March</figcaption></figure>

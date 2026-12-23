@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Seg } from "@/components/ui";
 import { ROLE, ROLES } from "@/lib/constants";
-import { PART, PART_ISO, PART_MONTH, thisPart } from "@/lib/dates";
+import { PART, PART_ISO, PART_MONTH, started, thisPart } from "@/lib/dates";
 import { hasPlan, newProject, uid } from "@/lib/plan";
 import { say, useStore } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
@@ -29,7 +29,7 @@ const exampleFor = (name: string) => EXAMPLES.find(([re]) => re.test(name.toLowe
 
 export function Start() {
   const router = useRouter(), ready = useStore((s) => s.ready), had = useStore((s) => hasPlan(s.docs)), put = useStore((s) => s.put);
-  const [step, setStep] = useState(0), [name, setName] = useState(""), [text, setText] = useState(""), [items, setItems] = useState<Item[]>([]), [soc, setSoc] = useState(false);
+  const [step, setStep] = useState(0), [name, setName] = useState(""), [text, setText] = useState(""), [items, setItems] = useState<Item[]>([]);
   const local = useStore((s) => s.owner === "local");
   // Someone with a plan already doesn't need the questions. Step 4 is the "plan is ready" screen, shown after they finish.
   useEffect(() => { if (ready && had && step < 4) router.replace("/today"); }, [ready, had, step, router]);
@@ -45,7 +45,7 @@ export function Start() {
       const p = newProject(x.name, x.role, i), f = x.role === "f";
       return { ...p, ...(f && { [`g${part}`]: x.goal.trim(), to: x.to, unit: x.unit.trim(), from: x.to ? "0" : "", now: x.to ? "0" : "", by: PART_ISO[part] }), tasks: f && x.step.trim() ? [{ id: uid(), t: x.step.trim(), s: "", n: 1 }] : [] };
     });
-    put({ id: "meta", k: "s", name: name.trim(), title: name.trim() ? `${name.trim()}'s 2027` : "My 2027", soc }, ...list);
+    put({ id: "meta", k: "s", name: name.trim(), title: name.trim() ? `${name.trim()}'s 2027` : "My 2027" }, ...list);
     // Not signed in yet: offer to save it to an account now that there's something worth keeping.
     if (canSignIn && local) return setStep(4);
     say("Your plan is ready"); router.replace("/today");
@@ -55,7 +55,7 @@ export function Start() {
     <main className="sheet"><div className="card stack">
       <div className="steps" aria-hidden="true">{[0, 1, 2, 3].map((i) => <i key={i} data-on={i <= step || undefined} />)}</div>
       {step === 0 && <form className="stack" onSubmit={(e) => { e.preventDefault(); setStep(1); }}><h1>What should we call you?</h1><label htmlFor="w-n" className="vh">First name</label><input id="w-n" autoFocus autoComplete="given-name" maxLength={30} value={name} onChange={(e) => setName(e.target.value)} placeholder="Your first name" />
-        <div className="stack"><b>Do you want a social media post planner?</b><p className="sm soft">A calendar to plan what you post and when, on Instagram, TikTok, YouTube, WhatsApp status and more. You can turn it on or off later in Settings.</p><Seg label="Plan social media posts" options={[["n", "No"], ["y", "Yes"]] as const} value={soc ? "y" : "n"} onPick={(v) => setSoc(v === "y")} /></div><div className="row"><button className="b">Next</button></div></form>}
+        {!started() && <p className="sm soft">Your year starts on 1 January 2027. Set it up now, and the counting (days, habits, weeks) begins on the 1st.</p>}<div className="row"><button className="b">Next</button></div></form>}
       {step === 1 && <form className="stack" onSubmit={(e) => { e.preventDefault(); next(); }}><h1>What do you want to do in 2027?</h1><p className="soft">One per line. Include everything: work, study, family, faith. You&apos;ll choose next.</p><label htmlFor="w-t" className="vh">Your list</label><textarea id="w-t" autoFocus rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder={"My business\nFinish my course\nPray every morning\nSave for rent"} /><div className="row"><button className="b">{text.trim() ? "Next, choose three" : "Skip for now"}</button><Back to={0} /></div></form>}
       {step === 2 && <><h1>Which three come first?</h1><p className="soft">For {PART[part]}. Main gets your best hours. Keep going just ticks along. Later waits without guilt.</p><p className={main > 3 ? "late" : undefined}><b>{main} main{main > 3 && ", aim for 3"}</b></p>
         <div>{items.map((x, i) => <div className="wz" key={x.name}><b>{x.name}</b><Seg label={x.name} options={ROLES.map((r) => [r, ROLE[r]] as const)} value={x.role} onPick={(role) => set(i, { role })} /></div>)}</div><div className="row"><button type="button" className="b" onClick={() => (main ? setStep(3) : finish())}>{main ? "Next" : "Open my plan"}</button><Back to={1} /></div></>}
@@ -66,7 +66,7 @@ export function Start() {
           <label htmlFor={`s${i}`}>One thing I will do every week<input id={`s${i}`} value={x.step} onChange={(e) => set(i, { step: e.target.value })} placeholder={`e.g. ${ex.step}`} /></label></div>; })}
         <div className="row"><button className="b">Open my plan</button><Back to={items.length ? 2 : 1} /></div></form>}
       {step === 4 && <div className="stack ready"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" /><path d="M14 25l7 7 13-15" /></svg><h1>Your plan is ready</h1>
-        <p>Add your email so you never lose it. Then it&apos;s safe if you change phones, you can open it anywhere, and you can get a daily reminder.</p><p className="sm soft">We&apos;ll email you a short code. No password.</p>
+        {!started() && <p className="soft">It starts counting on 1 January 2027. Until then, look around and try things out.</p>}<p>Add your email so you never lose it. Then it&apos;s safe if you change phones, you can open it anywhere, and you can get a daily reminder.</p><p className="sm soft">We&apos;ll email you a short code. No password.</p>
         <div className="row"><Link className="b" href="/signin">Save my plan</Link><Link className="b q" href="/today">Later</Link></div></div>}
     </div></main>
   );

@@ -524,3 +524,12 @@ body:has(#app){background:var(--bg)}
 #app :is(.qh b,.fo .big,.look-n b,.ph input,.ph textarea,.open){font-family:"Gabarito Variable",Gabarito,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em!important}
 #app .qh b{font-size:16px}
 :root .sheet.sheet :is(h1,h2,h3){font-family:"Gabarito Variable",Gabarito,system-ui,sans-serif!important;font-weight:700!important;letter-spacing:-.02em!important}
+
+/* Today: the set-up card folds to its heading and bar */
+#app .fold{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;border-radius:16px}
+#app .fold .ch{margin-bottom:12px}
+#app .fold .chev{transition:transform .2s ease}
+#app .setupc[data-open] .fold .chev{transform:rotate(90deg)}
+#app .setupc .meter{margin-bottom:0}
+#app .setupc[data-open] #setup-steps{margin-top:14px}
+.sum-note{margin:14px 0 0;font-size:13.5px;line-height:1.45;opacity:.9}

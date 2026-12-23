@@ -1,16 +1,16 @@
 "use client";
 import Link from "next/link";
+import { useState } from "react";
 import { CardHead, Check, Face, Field, Icon, burst } from "@/components/ui";
 import { Verse } from "@/components/Verse";
 import { FEEL } from "@/lib/constants";
-import { at, dayOfYear, show, thisPart, thisWeek, today } from "@/lib/dates";
-import { checkIns, dayAt, dayId, daysInARow, doneCount, habits, lookBack, meta, plural, posts, projects, socialsOn, vision, weekly } from "@/lib/plan";
+import { dayOfYear, show, thisPart, thisWeek, today } from "@/lib/dates";
+import { checkIns, dayAt, dayId, daysInARow, doneCount, habits, lookBack, meta, plural, projects, vision, weekly } from "@/lib/plan";
 import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
 import { canSignIn } from "@/lib/supabase";
 import { tick } from "./actions";
 import { Habits } from "./Habits";
-import { PostRow } from "./posts/PostRow";
 
 const base = { k: "d" };
 
@@ -30,6 +30,7 @@ function Summary() {
         <div className="sum-t"><p>Today</p><b>{done >= total ? "All done. Well done!" : done ? `${done} of ${total} done` : "Let's begin"}</b><span>{n < 1 ? `${plural(1 - n, "day")} to 2027` : `Day ${n} of 365`}</span></div>
         <div className="streak" title={`${plural(all, "day")} checked in altogether`}><Icon name="flame" /><b>{row}</b><span>{row === 1 ? "day" : "days"} in a row</span></div>
       </div>
+      {n < 1 && <p className="sum-note">Your year starts on 1 January. Until then, try things out. Days in a row, habits and weeks start counting on the 1st.</p>}
       <Verse />
       {row >= 3 && <a className="sum-share" href={whatsapp(`I've checked in on MyPlans ${row} days in a row. I'm planning my 2027 with it, join me: ${siteUrl()}`)} target="_blank" rel="noopener">Share my {row}-day run on WhatsApp</a>}
     </div>
@@ -88,31 +89,26 @@ function ToDo() {
   );
 }
 
-/** What a new person still has to set up, in order. Gone once it's all done. */
+/** What a new person still has to set up, in order. Folded to its heading and bar until tapped. Gone once it's all done. */
 function SetUp() {
-  const docs = useStore((s) => s.docs), v = vision(docs), main = projects(docs).filter((p) => p.q[thisPart()] === "f");
+  const docs = useStore((s) => s.docs), v = vision(docs), main = projects(docs).filter((p) => p.q[thisPart()] === "f"), [open, setOpen] = useState(false);
   const steps: [boolean, string, string][] = [
     [!!(v.best || v.hard || v.less), "Look back on 2026", "/vision"],
     [!!v.letter, "Write your letter for 2027", "/vision#letter"],
     [main.length > 0, "Choose your main goals", "/year"],
     [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each main goal a weekly step", "/year"],
-    [habits(docs).length > 0, "Add your daily habits", "/habits"],
-    ...(socialsOn(docs) ? [[posts(docs).some((p) => p.t), "Write your first post idea", "/posts"] as [boolean, string, string]] : [])];
+    [habits(docs).length > 0, "Add your daily habits", "/habits"]];
   const done = steps.filter(([ok]) => ok).length;
   if (done === steps.length) return null;
   return (
-    <div className="card setupc">
-      <CardHead icon="spark" tone="violet" title="Set up your year" sub={`${done} of ${steps.length} done. Each takes a few minutes.`} />
-      <div className="meter" aria-hidden="true"><i style={{ width: `${(done / steps.length) * 100}%` }} /></div>
-      {steps.map(([ok, text, href]) => <Link className="li" key={text} href={href}><span className="ck" data-on={ok || undefined} /><span className={`g${ok ? " done" : ""}`}>{text}</span>{!ok && <Icon name="chev" className="chev" />}</Link>)}
+    <div className="card setupc" data-open={open || undefined}>
+      <button type="button" className="fold" aria-expanded={open} aria-controls="setup-steps" onClick={() => setOpen(!open)}>
+        <CardHead icon="spark" tone="violet" title="Set up your year" sub={`${done} of ${steps.length} done`} action={<Icon name="chev" className="chev" />} />
+        <div className="meter" aria-hidden="true"><i style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      </button>
+      {open && <div id="setup-steps">{steps.map(([ok, text, href]) => <Link className="li" key={text} href={href}><span className="ck" data-on={ok || undefined} /><span className={`g${ok ? " done" : ""}`}>{text}</span>{!ok && <Icon name="chev" className="chev" />}</Link>)}</div>}
     </div>
   );
-}
-
-function PostToday() {
-  const docs = useStore((s) => s.docs), now = posts(docs).filter((p) => p.d && at(p.d) === today());
-  if (!now.length) return null;
-  return <div className="card"><CardHead icon="posts" tone="violet" title="To post today" />{now.map((p) => <PostRow key={p.id} post={p} />)}</div>;
 }
 
 /** In the first ten days of a month, a short look back at the month just gone. Closing it hides it on every device. */
@@ -151,7 +147,7 @@ export function Today() {
       <header className="ph-h"><p className="ov">{show(today(), { weekday: "long", day: "numeric", month: "long" })}</p><h1>{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}{name && <>, <span>{name}</span></>}</h1></header>
       <Summary />
       <SaveCard /><LookBack /><SetUp />
-      <div className="tdy"><div className="col"><Feel /><GoalSteps /></div><div className="col"><ToDo /><Habits /><PostToday /></div></div>
+      <div className="tdy"><div className="col"><Feel /><GoalSteps /></div><div className="col"><ToDo /><Habits /></div></div>
     </div></section>
   );
 }

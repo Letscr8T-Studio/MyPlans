@@ -1,6 +1,5 @@
 "use client";
-import Link from "next/link";
-import { CardHead, Face, Hero } from "@/components/ui";
+import { CardHead, Face, Field, Hero, Icon } from "@/components/ui";
 import { YearGrid } from "@/components/YearGrid";
 import { FEEL } from "@/lib/constants";
 import { DAY, at, dayOfYear, show, today } from "@/lib/dates";
@@ -15,13 +14,14 @@ function Remember() {
   return <div className="card look"><p className="tag">Remember this?</p><p className="mem">{one.good}</p><p className="soft">{show(at(one.id.slice(1)), { weekday: "long", day: "numeric", month: "long" })}</p></div>;
 }
 
+/** Every note, newest first, with today's written right here (it's the same note as on the Today page). */
 function Jar() {
-  const docs = useStore((s) => s.docs), notes = checkIns(docs).filter((d) => d.good).reverse();
+  const docs = useStore((s) => s.docs), t = today(), notes = checkIns(docs).filter((d) => d.good && d.id !== dayId(t)).reverse();
   return (
-    <div className="card">
-      <CardHead icon="heart" tone="rose" title="Gratitude jar" sub={notes.length ? `${plural(notes.length, "thing")} you were grateful for, newest first.` : "Each day on your Today page, write one thing you're grateful for. They're all kept here."} />
+    <div className="card" id="jar">
+      <CardHead icon="heart" tone="rose" title="Gratitude jar" sub={notes.length ? `${plural(notes.length, "thing")} you were grateful for, newest first.` : "Write one thing you're grateful for each day. They're all kept here."} />
+      <Field className="grat" doc={dayId(t)} name="good" base={{ k: "d" }} label={<><Icon name="heart" />Today I&apos;m grateful for</>} placeholder="e.g. A call from my sister" maxLength={200} />
       {notes.map((d) => <div className="li" key={d.id}><time>{show(at(d.id.slice(1)))}</time><span className="g">{d.good}</span>{d.feel != null && <span className="one sm-face" title={FEEL[d.feel].name}><Face feel={d.feel} /></span>}</div>)}
-      {!notes.length && <Link className="b q gap" href="/today">Go to Today</Link>}
     </div>
   );
 }
@@ -29,7 +29,7 @@ function Jar() {
 export function Journal() {
   const n = dayOfYear();
   return (
-    <Hero title="Journal" text="How each day felt, and what you were grateful for. You fill it in a few seconds a day on your Today page.">
+    <Hero title="Journal" text="How each day felt, and what you were grateful for. It takes a few seconds a day, here or on your Today page.">
       <Remember />
       <div className="tdy">
         <div className="card"><CardHead icon="smile" tone="amber" title="How your year felt" sub={`Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.${n < 1 ? " The top row is this December, for practice." : ""}`} /><YearGrid /></div>

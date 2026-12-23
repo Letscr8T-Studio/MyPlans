@@ -3,7 +3,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { CONTACT_EMAIL } from "@/lib/constants";
-import { hasPlan, socialsOn } from "@/lib/plan";
+import { hasPlan } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
 import { canSignIn, supabase } from "@/lib/supabase";
 import { useChoice } from "@/lib/sync";
@@ -18,12 +18,12 @@ const SAVED: Record<SaveState, string> = { device: "Saved on this device only", 
 
 /** A short list that pops up from the More button: icon and name, one under the other. */
 function MoreMenu({ onClose }: { onClose: () => void }) {
-  const soc = useStore((s) => socialsOn(s.docs)), out = useStore((s) => s.owner === "local"), [admin, setAdmin] = useState(false);
+  const out =useStore((s) => s.owner === "local"), [admin, setAdmin] = useState(false);
   // Only the owner sees the dashboard link.
   useEffect(() => { if (!out) void supabase()?.rpc("is_admin").then(({ data }) => setAdmin(data === true)); }, [out]);
   useEffect(() => { const k = (e: KeyboardEvent) => e.key === "Escape" && onClose(); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [onClose]);
   const items: Item[] = [
-    ["/week", "This week", "week"], ["/vision", "My 2027", "star"], ...(soc ? [["/posts", "Social media posts", "posts"] as Item] : []), ["/review", "Three-month review", "review"],
+    ["/week", "This week", "week"], ["/vision", "My 2027", "star"], ["/review", "Three-month review", "review"],
     ["/guide", "How it works", "guide"], ["/settings", "Settings", "settings"], [`mailto:${CONTACT_EMAIL}?subject=MyPlans`, "Contact us", "contact"], ["/privacy", "Privacy", "privacy"],
     ...(admin ? [["/admin", "Owner dashboard", "admin"] as Item] : []),
   ];

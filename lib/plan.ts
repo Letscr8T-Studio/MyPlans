@@ -1,5 +1,5 @@
-import { START, at, DAY, partOf, thisPart, today, dayOfYear, iso } from "./dates";
-import type { Day, Docs, Habit, Kind, Meta, Post, Project, Vision } from "./types";
+import { START, JAN1, at, DAY, partOf, thisPart, today, dayOfYear, iso } from "./dates";
+import type { Day, Docs, Habit, Kind, Meta, Project, Vision } from "./types";
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 export const num = (v?: string) => (v == null || v === "" || isNaN(+v) ? null : +v);
@@ -16,7 +16,6 @@ export const planSummary = (docs: Docs) => ({
   last: Math.max(0, ...Object.values(docs).map((d) => d.u ?? 0)),
 });
 export const projects = (docs: Docs) => of<Project>(docs, "p").sort((a, b) => a.o - b.o);
-export const posts = (docs: Docs) => of<Post>(docs, "c").sort((a, b) => ((a.d || "z") < (b.d || "z") ? -1 : 1));
 export const meta = (docs: Docs) => (docs.meta ?? { id: "meta", k: "s" }) as Meta;
 export const vision = (docs: Docs) => (docs.vision ?? { id: "vision", k: "s" }) as Vision;
 
@@ -24,10 +23,13 @@ export const vision = (docs: Docs) => (docs.vision ?? { id: "vision", k: "s" }) 
 export const dayId = (t: number) => "d" + iso(t);
 export const dayAt = (docs: Docs, t: number) => { const d = docs[dayId(t)]; return (d && !d.del ? d : { id: dayId(t), k: "d" }) as Day; };
 export const checkIns = (docs: Docs) => of<Day>(docs, "d").filter((d) => d.feel != null || d.good).sort((a, b) => (a.id < b.id ? -1 : 1));
+/** The year counts from 1 January 2027. Before then, days are practice and count among themselves. */
+const floor = () => (today() >= JAN1 ? JAN1 : -Infinity);
 export const daysInARow = (docs: Docs) => {
   let t = today(), n = 0;
+  const from = floor();
   if (dayAt(docs, t).feel == null) t -= DAY;
-  while (dayAt(docs, t).feel != null) { n++; t -= DAY; }
+  while (t >= from && dayAt(docs, t).feel != null) { n++; t -= DAY; }
   return n;
 };
 
@@ -38,18 +40,17 @@ export const didHabit = (docs: Docs, t: number, id: string) => !!dayAt(docs, t).
 /** Days in a row this habit was ticked. Today counts once it's ticked; until then the run up to yesterday still stands. */
 export const habitStreak = (docs: Docs, id: string) => {
   let t = today(), n = 0;
+  const from = floor();
   if (!didHabit(docs, t, id)) t -= DAY;
-  while (didHabit(docs, t, id)) { n++; t -= DAY; }
+  while (t >= from && didHabit(docs, t, id)) { n++; t -= DAY; }
   return n;
 };
-
-/** Social media planner: on when chosen. People from before the question keep it if they already planned posts. */
-export const socialsOn = (docs: Docs) => meta(docs).soc ?? posts(docs).length > 0;
 
 /* the month just gone */
 export interface MonthLook { key: string; name: string; days: number; checked: number; feels: number[]; grateful: number; steps: number; habitTicks: number }
 export const lookBack = (docs: Docs, now = today()): MonthLook | null => {
   const d = new Date(now), y = d.getUTCFullYear(), m = d.getUTCMonth(), first = Date.UTC(y, m - 1, 1), next = Date.UTC(y, m, 1);
+  if (first < JAN1) return null; // December 2026 was practice.
   const key = iso(first).slice(0, 7), days = Math.round((next - first) / DAY);
   const inMonth = of<Day>(docs, "d").filter((x) => { const t = at(x.id.slice(1)); return t >= first && t < next; });
   const checked = inMonth.filter((x) => x.feel != null);
