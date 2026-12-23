@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CardHead, Check, Dialog, Field, Hero, burst } from "@/components/ui";
-import { DAY, YEAR, show, today } from "@/lib/dates";
+import { DAY, JAN1, YEAR, show, today } from "@/lib/dates";
 import { MAX_HABITS, dayAt, dayId, habitStreak, habits, plural, uid } from "@/lib/plan";
 import { say, useStore } from "@/lib/store";
 import type { Habit } from "@/lib/types";
@@ -64,13 +64,13 @@ function Record() {
     if (d.k !== "d" || d.del || !(d as { hb?: string[] }).hb?.length) return m;
     const x = new Date(d.id.slice(1)); return Math.min(m, x.getUTCFullYear() * 12 + x.getUTCMonth());
   }, thisMonth);
-  // Once 2027 begins, December 2026 was practice, so the calendar starts at January.
-  const jan = YEAR * 12, first = thisMonth >= jan ? Math.max(earliest, jan) : earliest;
-  const [month, setMonth] = useState(thisMonth);
+  // The year, and so the calendar, starts on 1 January 2027.
+  const jan = YEAR * 12, first = Math.max(earliest, jan), last = Math.max(thisMonth, jan);
+  const [month, setMonth] = useState(last);
   if (!list.length) return null;
   const y = Math.floor(month / 12), m = month % 12, start = Date.UTC(y, m, 1), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
   const days = Array.from({ length: len }, (_, i) => start + i * DAY), lead = (new Date(start).getUTCDay() + 6) % 7;
-  const isNow = month === thisMonth, sofar = isNow ? days.filter((d) => d <= t).length : len;
+  const sofar = days.filter((d) => d <= t).length;
   const name = show(start, { month: "long", year: "numeric" });
   return (
     <div className="card">
@@ -78,14 +78,14 @@ function Record() {
       <div className="mnav">
         <button type="button" className="l" onClick={() => setMonth(month - 1)} disabled={month <= first} aria-label="Previous month">‹</button>
         <b aria-live="polite">{name}</b>
-        <button type="button" className="l" onClick={() => setMonth(month + 1)} disabled={isNow} aria-label="Next month">›</button>
+        <button type="button" className="l" onClick={() => setMonth(month + 1)} disabled={month >= last} aria-label="Next month">›</button>
       </div>
-      {month < jan && <p className="soft sm">Practice month. Your calendar starts on 1 January 2027.</p>}
+      {t < JAN1 && <p className="soft sm">Your calendar starts on 1 January 2027.</p>}
       {list.map((h) => {
         const on = days.map((d) => (dayAt(docs, d).hb ?? []).includes(h.id)), n = on.filter(Boolean).length;
         return (
           <div className="rec" key={h.id}>
-            <div className="row sp"><b>{h.name}</b><span className="tag">{isNow ? `${n} of ${sofar} days so far` : `${n} of ${len} days`}</span></div>
+            <div className="row sp"><b>{h.name}</b><span className="tag">{!sofar ? "Starts 1 January" : sofar < len ? `${n} of ${sofar} days so far` : `${n} of ${len} days`}</span></div>
             <div className="sq" role="img" aria-label={`${h.name}: done on ${n} of ${sofar} days in ${name}`}>
               {WEEKDAYS.map((w, i) => <span key={"w" + i}>{w}</span>)}
               {Array.from({ length: lead }, (_, i) => <em key={"e" + i} />)}

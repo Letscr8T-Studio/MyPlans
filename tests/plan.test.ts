@@ -20,7 +20,7 @@ test("a backup comes back the same, and junk is refused", () => {
 });
 test("sums", () => {
   const p = { ...newProject("Shop", "f", 0), from: "10", now: "15", to: "20", tasks: [{ id: "t", t: "Call", s: "", n: 4 }], log: { 0: { t: 2 } } };
-  expect(progress(p)).toBe(0.5); expect(score([p], 0)).toBe(0.5); expect(pace(p)).toMatch(/a month from here/);
+  expect(progress(p)).toBe(0.5); expect(score([p], 0)).toBe(0.5); expect(pace({ ...p, unit: "shops" })).toMatch(/shops a month to reach it by 31 December/);
   expect(progress({ ...p, to: "" })).toBeNull();
 });
 test("habits keep a run of days, and a backup keeps them", () => {
@@ -32,6 +32,16 @@ test("habits keep a run of days, and a backup keeps them", () => {
   docs[id(now)] = { id: id(now), k: "d", hb: ["h-a"] } as never;
   expect(habitStreak(docs, "h-a")).toBe(4);
   expect(unpack(pack(docs))).toHaveLength(5);
+  vi.useRealTimers();
+});
+test("everything counts from 1 January 2027, not the December practice days", () => {
+  const DAY = 864e5, jan2 = Date.UTC(2027, 0, 2), id = (t: number) => "d" + new Date(t).toISOString().slice(0, 10);
+  vi.useFakeTimers(); vi.setSystemTime(jan2 + 12 * 36e5);
+  const docs = {} as Docs;
+  for (const back of [0, 1, 2, 3]) docs[id(jan2 - back * DAY)] = { id: id(jan2 - back * DAY), k: "d", hb: ["h-a"], feel: 1, good: "x" } as never;
+  expect(habitStreak(docs, "h-a")).toBe(2); // 1 and 2 January only
+  expect(planSummary(docs).checkIns).toBe(2);
+  expect(lookBack(docs, Date.UTC(2027, 0, 5))).toBeNull();
   vi.useRealTimers();
 });
 test("the month look-back counts last month only", () => {

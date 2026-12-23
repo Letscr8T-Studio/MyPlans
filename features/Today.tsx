@@ -27,10 +27,12 @@ function Summary() {
           <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={r} /><circle cx="32" cy="32" r={r} strokeDasharray={c} strokeDashoffset={c * (1 - done / total)} /></svg>
           <b>{done}<small>/{total}</small></b>
         </div>
-        <div className="sum-t"><p>Today</p><b>{done >= total ? "All done. Well done!" : done ? `${done} of ${total} done` : "Let's begin"}</b><span>{n < 1 ? `${plural(1 - n, "day")} to 2027` : `Day ${n} of 365`}</span></div>
-        <div className="streak" title={`${plural(all, "day")} checked in altogether`}><Icon name="flame" /><b>{row}</b><span>{row === 1 ? "day" : "days"} in a row</span></div>
+        <div className="sum-t"><p>Today</p><b>{done >= total ? "All done. Well done!" : done ? `${done} of ${total} done` : "Let's begin"}</b><span>{n < 1 ? "A practice day" : `Day ${n} of 365`}</span></div>
+        {n < 1
+          ? <div className="streak"><Icon name="star" /><b>{1 - n}</b><span>{1 - n === 1 ? "day" : "days"} to 2027</span></div>
+          : <div className="streak" title={`${plural(all, "day")} checked in altogether`}><Icon name="flame" /><b>{row}</b><span>{row === 1 ? "day" : "days"} in a row</span></div>}
       </div>
-      {n < 1 && <p className="sum-note">Your year starts on 1 January. Until then, try things out. Days in a row, habits and weeks start counting on the 1st.</p>}
+      {n < 1 && <p className="sum-note">Your year starts on 1 January 2027. Until then, try things out. Nothing counts yet: your days, habits and journal all start fresh on the 1st.</p>}
       <Verse />
       {row >= 3 && <a className="sum-share" href={whatsapp(`I've checked in on MyPlans ${row} days in a row. I'm planning my 2027 with it, join me: ${siteUrl()}`)} target="_blank" rel="noopener">Share my {row}-day run on WhatsApp</a>}
     </div>

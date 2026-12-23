@@ -533,3 +533,29 @@ body:has(#app){background:var(--bg)}
 #app .setupc .meter{margin-bottom:0}
 #app .setupc[data-open] #setup-steps{margin-top:14px}
 .sum-note{margin:14px 0 0;font-size:13.5px;line-height:1.45;opacity:.9}
+/* Goal page: a name, two cards that matter, the rest folded away */
+#app .goalp .back{display:inline-flex;align-items:center;gap:4px;font-size:14.5px;font-weight:600;color:var(--soft);text-decoration:none;margin:0 0 14px -4px;min-height:40px}
+#app .goalp .back .chev{transform:rotate(180deg)}
+#app .goalp .ov{display:flex;align-items:center;gap:8px}
+.rchip{display:inline-block;padding:4px 10px;border-radius:99px;font-size:11.5px;letter-spacing:.05em;background:#fde7ee;color:#c21d55}
+.rchip[data-role=s]{background:#e3f1e8;color:#1f7a45}.rchip[data-role=p]{background:#eceae6;color:var(--soft)}
+#app .gp-name textarea{resize:none;overflow:hidden;display:block;width:100%;min-height:0;height:auto;background:none;border:0;border-radius:10px;padding:2px 0;margin-top:6px;font:700 clamp(30px,7vw,48px)/1.12 "Gabarito Variable",Gabarito,system-ui,sans-serif;letter-spacing:-.025em;color:var(--ink)}
+#app .gp-name textarea:focus{outline:2px solid var(--deep);outline-offset:4px}
+#app .goalp .ph-h>.soft{margin-top:8px;max-width:520px}
+.count{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:grid;gap:12px}
+.count .big{font:700 32px/1 "Gabarito Variable",Gabarito,system-ui,sans-serif;letter-spacing:-.02em}.count .big small{font-size:15px;font-weight:600;color:var(--soft);letter-spacing:0}
+.count .meter{margin:0}
+.pm{display:flex;gap:8px}.pm button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--wash);font:600 24px/1 system-ui,sans-serif;color:var(--ink);cursor:pointer}
+.pm button:last-child{background:var(--deep);border-color:var(--deep);color:#fff}.pm button:active{transform:scale(.94)}
+.f3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+#app .add-n{margin-top:14px;display:inline-block}
+.add-s{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.add-s select{max-width:150px}
+@media(max-width:480px){.add-s{grid-template-columns:minmax(0,1fr) auto}.add-s input:first-of-type{grid-column:1/-1}.f3{grid-template-columns:repeat(2,minmax(0,1fr))}.f3>:last-child{grid-column:1/-1}}
+#app button.step{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;background:none;border:0;padding:4px 0;font:inherit;color:inherit;cursor:pointer;min-height:44px;justify-content:center}
+#app button.step .done{text-decoration:line-through;color:var(--soft)}
+.more-o summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer;min-height:44px}.more-o summary::-webkit-details-marker{display:none}
+.more-o summary b{flex:1;font-size:17px}.more-o .chev{transition:transform .2s}.more-o[open] .chev{transform:rotate(90deg)}
+.more-o[open] summary{margin-bottom:16px}
+.more-o .bad{color:var(--bad)}#app .more-o summary,#app .more-o summary b{text-decoration:none}
+#app .goalp textarea:not(.gp-name textarea){min-height:58px;height:58px;resize:vertical}

@@ -1,4 +1,4 @@
-import { START, JAN1, at, DAY, partOf, thisPart, today, dayOfYear, iso } from "./dates";
+import { START, JAN1, at, DAY, partOf, show, thisPart, today, dayOfYear, iso } from "./dates";
 import type { Day, Docs, Habit, Kind, Meta, Project, Vision } from "./types";
 
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
@@ -22,9 +22,9 @@ export const vision = (docs: Docs) => (docs.vision ?? { id: "vision", k: "s" }) 
 /* days */
 export const dayId = (t: number) => "d" + iso(t);
 export const dayAt = (docs: Docs, t: number) => { const d = docs[dayId(t)]; return (d && !d.del ? d : { id: dayId(t), k: "d" }) as Day; };
-export const checkIns = (docs: Docs) => of<Day>(docs, "d").filter((d) => d.feel != null || d.good).sort((a, b) => (a.id < b.id ? -1 : 1));
-/** The year counts from 1 January 2027. Before then, days are practice and count among themselves. */
-const floor = () => (today() >= JAN1 ? JAN1 : -Infinity);
+export const checkIns = (docs: Docs) => of<Day>(docs, "d").filter((d) => (d.feel != null || d.good) && d.id >= "d2027-01-01").sort((a, b) => (a.id < b.id ? -1 : 1));
+/** Everything counts from 1 January 2027. Days before it are practice and never count. */
+const floor = () => JAN1;
 export const daysInARow = (docs: Docs) => {
   let t = today(), n = 0;
   const from = floor();
@@ -81,7 +81,7 @@ export const pace = (p: Project) => {
   const to = num(p.to), n = current(p);
   if (to == null || n === to || !p.by) return "";
   const months = (at(p.by) - Math.max(today(), START)) / DAY / 30.4;
-  return months <= 0 ? "The date has passed." : `About ${fmt(Math.ceil((Math.abs(to - n) / Math.max(1, months)) * 10) / 10)} a month from here.`;
+  return months <= 0 ? "The date has passed." : `About ${fmt(Math.ceil((Math.abs(to - n) / Math.max(1, months)) * 10) / 10)}${p.unit ? " " + p.unit : ""} a month to reach it by ${show(at(p.by), { day: "numeric", month: "long" })}.`;
 };
 export const nextDate = (p: Project) => p.ms.filter((m) => !m.done && m.d).sort((a, b) => (a.d < b.d ? -1 : 1))[0];
 export const isSolid = (p: Project): [boolean, string][] => [

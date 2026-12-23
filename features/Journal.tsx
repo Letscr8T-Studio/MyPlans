@@ -32,7 +32,7 @@ export function Journal() {
     <Hero title="Journal" text="How each day felt, and what you were grateful for. It takes a few seconds a day, here or on your Today page.">
       <Remember />
       <div className="tdy">
-        <div className="card"><CardHead icon="smile" tone="amber" title="How your year felt" sub={`Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.${n < 1 ? " The top row is this December, for practice." : ""}`} /><YearGrid /></div>
+        <div className="card"><CardHead icon="smile" tone="amber" title="How your year felt" sub={`Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.${n < 1 ? " It starts on 1 January." : ""}`} /><YearGrid /></div>
         <Jar />
       </div>
     </Hero>
