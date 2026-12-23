@@ -1,5 +1,6 @@
 /* Makes MyPlans open without a network, and shows reminders. */
-const CACHE = "myplans-v1";
+// Change the number whenever icons or other pictures change, so phones drop the old copies.
+const CACHE = "myplans-v2";
 const PAGES = ["/", "/today", "/year", "/week", "/posts", "/vision", "/project", "/review", "/guide", "/settings", "/start"];
 
 /** Keep a page together with every script, style and font it needs. */
