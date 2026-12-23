@@ -5,6 +5,7 @@ import { meta } from "@/lib/plan";
 import { lastOwner, useStore } from "@/lib/store";
 import { supabase } from "@/lib/supabase";
 import { enter, syncSoon } from "@/lib/sync";
+import { ChoosePlan } from "./ChoosePlan";
 import { Toast } from "./Toast";
 
 /** Opens the plan, keeps it in step with the account, and sets the person's colours. */
@@ -34,5 +35,5 @@ export function Provider({ children }: { children: React.ReactNode }) {
     const timer = setInterval(() => { if (useStore.getState().save === "waiting") again(); }, 30000);
     return () => { data.subscription.unsubscribe(); off(); removeEventListener("online", again); document.removeEventListener("visibilitychange", again); clearInterval(timer); };
   }, []);
-  return <>{children}<Toast /></>;
+  return <>{children}<ChoosePlan /><Toast /></>;
 }

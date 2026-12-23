@@ -8,6 +8,13 @@ export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" :
 
 const of = <T,>(docs: Docs, k: Kind) => Object.values(docs).filter((d) => d.k === k && !d.del) as unknown as T[];
 export const hasPlan = (docs: Docs) => Object.values(docs).some((d) => !d.del);
+/** Something the person actually made, not just a colour or a setting. */
+export const hasRealPlan = (docs: Docs) => Object.values(docs).some((d) => !d.del && (d.k !== "s" || (d.id === "meta" && !!(d as Meta).title)));
+/** A short description of a plan, so someone can tell two plans apart. */
+export const planSummary = (docs: Docs) => ({
+  title: meta(docs).title || "My 2027", projects: of(docs, "p").length, checkIns: checkIns(docs).length, habits: of(docs, "h").length,
+  last: Math.max(0, ...Object.values(docs).map((d) => d.u ?? 0)),
+});
 export const projects = (docs: Docs) => of<Project>(docs, "p").sort((a, b) => a.o - b.o);
 export const posts = (docs: Docs) => of<Post>(docs, "c").sort((a, b) => ((a.d || "z") < (b.d || "z") ? -1 : 1));
 export const meta = (docs: Docs) => (docs.meta ?? { id: "meta", k: "s" }) as Meta;

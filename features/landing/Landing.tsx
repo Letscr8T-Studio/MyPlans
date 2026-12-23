@@ -49,8 +49,8 @@ const Tile = ({ k, title, text, children }: { k: string; title: string; text: st
   <article className={`tile ${k}`}><div><h3>{title}</h3><p>{text}</p></div><div className="tile-pic" aria-hidden="true">{children}</div></article>
 );
 
-/** Everyone signs up first: the email code, then the setup questions. */
-const START = canSignIn ? "/signin" : "/start";
+/** Straight into the setup questions. Saving to an account comes after, once they have a plan worth keeping. */
+const START = "/start";
 const STEPS: [string, string][] = [
   ["Choose three things", "Write down everything you want from 2027, then pick the three that matter most for the next three months."],
   ["Give each one a weekly step", "Small and clear: call five shops, save every Friday, pray before your phone. Tick them off as you go."],
@@ -79,7 +79,7 @@ export function Landing() {
           <p className="lp-pill"><span />Your planner for 2027</p>
           <h1>Make 2027 the year you <em>follow through.</em></h1>
           <ul className="lp-checks">{["Choose three things that matter", "Turn them into one step a week", "Show up for a minute a day"].map((t, i) => <li key={t}><Tick d={0.35 + i * 0.45} />{t}</li>)}</ul>
-          <div className="lp-cta"><Link className="lp-btn" href={START}>Start my year<span aria-hidden="true">→</span></Link><p>Free. Just your email, no password.</p></div>
+          <div className="lp-cta"><Link className="lp-btn" href={START}>Start my year<span aria-hidden="true">→</span></Link><p>Free. No sign-up to start.</p></div>
         </div>
         <div className="lp-stage">
           <Phone />

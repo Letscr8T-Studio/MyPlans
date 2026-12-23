@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- MyPlans sign-in code email.
+     Paste this into Supabase > Authentication > Emails, in BOTH "Magic Link" and "Confirm signup" (Source / HTML).
+     Subject for both:  {{ .Token }} is your MyPlans code
+     Built with tables and inline styles so it looks right in Gmail, Outlook and Apple Mail. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<title>Your MyPlans code</title>
+</head>
+<body style="margin:0;padding:0;background:#ffdce8;">
+<!-- The line shown beside the subject in the inbox. -->
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#ffdce8;">Type this code in MyPlans to sign in. It only works once.&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#ffdce8;">
+  <tr><td align="center" style="padding:32px 16px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;">
+
+      <!-- Name -->
+      <tr><td align="center" style="padding:0 0 20px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td style="padding-right:10px;vertical-align:middle;"><img src="https://tryplans.vercel.app/icon-192.png" width="36" height="36" alt="" style="display:block;border:0;border-radius:10px;"></td>
+          <td style="vertical-align:middle;font:700 22px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#3b1025;letter-spacing:-0.3px;">MyPlans</td>
+        </tr></table>
+      </td></tr>
+
+      <!-- Card -->
+      <tr><td style="background:#ffffff;border-radius:24px;padding:36px 32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#3b1025;">
+        <h1 style="margin:0 0 10px;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.4px;color:#3b1025;">Here&rsquo;s your code</h1>
+        <p style="margin:0 0 24px;font-size:16px;line-height:1.55;color:#5c3446;">Type it in MyPlans to save your plan and sign in.</p>
+
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+          <tr><td align="center" style="background:#fff4f8;border:1px solid #f4e0e8;border-radius:16px;padding:22px 12px;">
+            <span style="font:700 34px/1 'SF Mono',Menlo,Consolas,'Courier New',monospace;letter-spacing:8px;color:#d3205f;">{{ .Token }}</span>
+          </td></tr>
+        </table>
+
+        <p style="margin:24px 0 0;font-size:15px;line-height:1.55;color:#5c3446;">The code only works once, and only for a short time. If it stops working, ask for a new one in the app.</p>
+        <p style="margin:16px 0 0;font-size:15px;line-height:1.55;color:#5c3446;">Didn&rsquo;t ask for this? You can ignore this email. Nobody can sign in without the code.</p>
+      </td></tr>
+
+      <!-- Footer -->
+      <tr><td align="center" style="padding:22px 16px 0;font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#85566a;">
+        Make 2027 the year you follow through.<br>
+        <a href="https://tryplans.vercel.app" style="color:#85566a;text-decoration:underline;">tryplans.vercel.app</a> &middot; Questions? <a href="mailto:ayibakep@gmail.com" style="color:#85566a;text-decoration:underline;">ayibakep@gmail.com</a>
+      </td></tr>
+
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { hasRealPlan } from "@/lib/plan";
 import { useStore } from "@/lib/store";
 import { canSignIn, supabase } from "@/lib/supabase";
 import { enter } from "@/lib/sync";
@@ -12,12 +13,16 @@ const after = () => (new URLSearchParams(location.search).get("next") === "/admi
 /** A code instead of a link: links open in the browser, not in the app on the home screen. */
 export function SignIn() {
   const router = useRouter(), signedIn = useStore((s) => s.ready && s.owner !== "local" && s.save !== "signedout"), [email, setEmail] = useState(""), [code, setCode] = useState(""), [sent, setSent] = useState(false), [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const mine = useStore((s) => s.ready && s.owner === "local" && hasRealPlan(s.docs)), [failed, setFailed] = useState(false);
   useEffect(() => { if (signedIn) router.replace(after()); }, [signedIn, router]);
   const send = async (e?: React.FormEvent) => {
-    e?.preventDefault(); setBusy(true); setError("");
-    const { error } = await supabase()!.auth.signInWithOtp({ email: email.trim() });
+    e?.preventDefault(); setBusy(true); setError(""); setFailed(false);
+    let error: { code?: string } | null = null;
+    try { ({ error } = await supabase()!.auth.signInWithOtp({ email: email.trim() })); } catch { error = {}; }
     setBusy(false);
-    if (error) return setError(error.status === 429 ? "Too many codes. Wait a minute, then try again." : "We couldn't send the code. Check the email address and your network.");
+    if (error?.code === "email_address_invalid" || error?.code === "validation_failed") return setError("That email address doesn't look right. Check it and try again.");
+    // Anything else (no network, too many codes, the daily email limit): the plan is safe, so say so and let them carry on.
+    if (error) { setFailed(true); return setError(`We couldn't send your code. ${mine ? "Your plan is still on this phone." : "Nothing is lost."} Try again in an hour.`); }
     setSent(true);
   };
   const check = async (e: React.FormEvent) => {
@@ -31,8 +36,9 @@ export function SignIn() {
   return (
     <main className="sheet"><div className="card stack">
       <Link className="l" href="/">MyPlans</Link>
-      <h1>{sent ? "Check your email" : "Start your year"}</h1>
-      {!sent ? <form className="stack" onSubmit={send}><p>Enter your email and we&apos;ll send you a 6-digit code. No password to remember. New here? This creates your account. Been here before? It signs you in.</p><label htmlFor="s-e">Email<input id="s-e" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label><p className="late" role="alert">{error}</p><button className="b" disabled={busy}>{busy ? "Sending" : "Email me a code"}</button></form>
+      <h1>{sent ? "Check your email" : mine ? "Save your plan" : "Sign in"}</h1>
+      {!sent ? <form className="stack" onSubmit={send}><p>{mine ? "Enter your email and we'll send you a short code. Your plan moves into your account, so it's safe and opens on any phone." : "Enter your email and we'll send you a short code. No password to remember. New here? This creates your account."}</p><label htmlFor="s-e">Email<input id="s-e" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></label><p className="late" role="alert">{error}</p>
+        <div className="row"><button className="b" disabled={busy}>{busy ? "Sending" : "Email me a code"}</button>{mine && <Link className={failed ? "b q" : "l"} href="/today">{failed ? "Back to my plan" : "Not now"}</Link>}</div></form>
         : <form className="stack" onSubmit={check}><p className="break">Type the code we sent to <b>{email}</b>. It can take a minute, and it may be in spam.</p><label htmlFor="s-c">Code<input id="s-c" className="code" inputMode="numeric" autoComplete="one-time-code" required minLength={6} maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} /></label><p className="late" role="alert">{error}</p><button className="b" disabled={busy}>{busy ? "Checking" : "Sign in"}</button><div className="row"><button type="button" className="l" disabled={busy} onClick={() => send()}>Send a new code</button><button type="button" className="l" onClick={() => { setSent(false); setCode(""); setError(""); }}>Change email</button></div></form>}
     </div></main>
   );

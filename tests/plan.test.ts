@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { asText, pack, unpack } from "@/lib/backup";
 import { adopt } from "@/lib/merge";
-import { habitStreak, lookBack, newProject, pace, progress, score } from "@/lib/plan";
+import { habitStreak, hasRealPlan, lookBack, newProject, planSummary, pace, progress, score } from "@/lib/plan";
 import type { Docs } from "@/lib/types";
 import { VERSES } from "@/lib/verses";
 
@@ -40,5 +40,12 @@ test("the month look-back counts last month only", () => {
   expect(m).toMatchObject({ key: "2027-02", days: 28, checked: 2, grateful: 1, habitTicks: 2 });
   expect(m?.feels[4]).toBe(2);
   expect(lookBack(docs, Date.UTC(2027, 4, 5))).toBeNull();
+});
+test("a colour choice alone isn't a plan worth asking about", () => {
+  expect(hasRealPlan({ meta: { id: "meta", k: "s", pal: "ocean" } } as unknown as Docs)).toBe(false);
+  expect(hasRealPlan({ meta: { id: "meta", k: "s", title: "My 2027" } } as unknown as Docs)).toBe(true);
+  const p = newProject("Shop", "f", 0);
+  expect(hasRealPlan({ [p.id]: { ...p, del: 1 } } as Docs)).toBe(false);
+  expect(planSummary({ [p.id]: { ...p, u: 5 }, d2027: { id: "d2027-01-02", k: "d", feel: 1, u: 9 } } as unknown as Docs)).toMatchObject({ title: "My 2027", projects: 1, checkIns: 1, last: 9 });
 });
 test("there is a scripture for every week", () => expect(VERSES).toHaveLength(52));

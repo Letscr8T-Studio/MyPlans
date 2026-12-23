@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Seg } from "@/components/ui";
@@ -29,8 +30,9 @@ const exampleFor = (name: string) => EXAMPLES.find(([re]) => re.test(name.toLowe
 export function Start() {
   const router = useRouter(), ready = useStore((s) => s.ready), had = useStore((s) => hasPlan(s.docs)), put = useStore((s) => s.put);
   const [step, setStep] = useState(0), [name, setName] = useState(""), [text, setText] = useState(""), [items, setItems] = useState<Item[]>([]), [soc, setSoc] = useState(false);
-  const out = useStore((s) => canSignIn && s.owner === "local");
-  useEffect(() => { if (ready && out) router.replace("/signin"); else if (ready && had) router.replace("/today"); }, [ready, out, had, router]);
+  const local = useStore((s) => s.owner === "local");
+  // Someone with a plan already doesn't need the questions. Step 4 is the "plan is ready" screen, shown after they finish.
+  useEffect(() => { if (ready && had && step < 4) router.replace("/today"); }, [ready, had, step, router]);
   useEffect(() => { scrollTo(0, 0); }, [step]);
   const set = (i: number, c: Partial<Item>) => setItems(items.map((x, n) => (n === i ? { ...x, ...c } : x)));
   const main = items.filter((x) => x.role === "f").length, part = thisPart();
@@ -44,6 +46,8 @@ export function Start() {
       return { ...p, ...(f && { [`g${part}`]: x.goal.trim(), to: x.to, unit: x.unit.trim(), from: x.to ? "0" : "", now: x.to ? "0" : "", by: PART_ISO[part] }), tasks: f && x.step.trim() ? [{ id: uid(), t: x.step.trim(), s: "", n: 1 }] : [] };
     });
     put({ id: "meta", k: "s", name: name.trim(), title: name.trim() ? `${name.trim()}'s 2027` : "My 2027", soc }, ...list);
+    // Not signed in yet: offer to save it to an account now that there's something worth keeping.
+    if (canSignIn && local) return setStep(4);
     say("Your plan is ready"); router.replace("/today");
   };
   const Back = ({ to }: { to: number }) => <button type="button" className="b q" onClick={() => setStep(to)}>Back</button>;
@@ -61,6 +65,9 @@ export function Start() {
           <div className="f2"><label htmlFor={`n${i}`}>Number (if any)<input id={`n${i}`} type="number" step="any" inputMode="decimal" value={x.to} onChange={(e) => set(i, { to: e.target.value })} placeholder={ex.to} /></label><label htmlFor={`u${i}`}>What you count<input id={`u${i}`} value={x.unit} onChange={(e) => set(i, { unit: e.target.value })} placeholder={ex.unit} /></label></div>
           <label htmlFor={`s${i}`}>One thing I will do every week<input id={`s${i}`} value={x.step} onChange={(e) => set(i, { step: e.target.value })} placeholder={`e.g. ${ex.step}`} /></label></div>; })}
         <div className="row"><button className="b">Open my plan</button><Back to={items.length ? 2 : 1} /></div></form>}
+      {step === 4 && <div className="stack ready"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" /><path d="M14 25l7 7 13-15" /></svg><h1>Your plan is ready</h1>
+        <p>Add your email so you never lose it. Then it&apos;s safe if you change phones, you can open it anywhere, and you can get a daily reminder.</p><p className="sm soft">We&apos;ll email you a short code. No password.</p>
+        <div className="row"><Link className="b" href="/signin">Save my plan</Link><Link className="b q" href="/today">Later</Link></div></div>}
     </div></main>
   );
 }

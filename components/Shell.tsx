@@ -7,6 +7,7 @@ import { CONTACT_EMAIL } from "@/lib/constants";
 import { hasPlan, socialsOn } from "@/lib/plan";
 import { useStore, type SaveState } from "@/lib/store";
 import { canSignIn, supabase } from "@/lib/supabase";
+import { useChoice } from "@/lib/sync";
 import { Footer } from "./Footer";
 import { SetupSheet } from "./SetupSheet";
 
@@ -25,15 +26,15 @@ const MORE: [string, string, string][] = [
   ["/privacy", "Privacy", "What we keep and why"],
   [`mailto:${CONTACT_EMAIL}?subject=MyPlans`, "Contact", `Questions, ideas or a problem? ${CONTACT_EMAIL}`],
 ];
-const SAVED: Record<SaveState, string> = { device: "Saved on this device only", saving: "Saving", saved: "Saved to your account", waiting: "Will save when you're online", signedout: "Sign in again to save", failed: "Not saving, storage is full" };
+const SAVED: Record<SaveState, string> = { device: "Saved on this device only", saving: "Saving", saved: "Saved to your account", waiting: "Will save when you're online", signedout: "Sign in again to save", failed: "Not saving, storage is full", choose: "Choose which plan to keep" };
 
 export function Shell({ children }: { children: ReactNode }) {
   const path = usePathname(), router = useRouter(), [more, setMore] = useState(false);
   const { ready, save, empty } = { ready: useStore((s) => s.ready), save: useStore((s) => s.save), empty: useStore((s) => !hasPlan(s.docs)) };
-  // Everyone signs up first, so every plan is backed up and reminders can work.
-  const out = useStore((s) => canSignIn && s.owner === "local");
+  // People can plan without an account. It's saved on this phone until they add their email.
+  const out = useStore((s) => s.owner === "local");
   const soc = useStore((s) => socialsOn(s.docs)), tabs = soc ? TABS : TABS.filter(([href]) => href !== "/posts");
-  useEffect(() => { if (ready && out) router.replace("/signin"); else if (ready && empty && path !== "/settings") router.replace("/start"); }, [ready, out, empty, path, router]);
+  useEffect(() => { if (ready && empty && path !== "/settings") router.replace("/start"); }, [ready, empty, path, router]);
   useEffect(() => { scrollTo(0, 0); }, [path]);
   // Only the owner sees the dashboard link. Asked once, the first time More opens.
   const [admin, setAdmin] = useState(false), [asked, setAsked] = useState(false);
@@ -49,10 +50,10 @@ export function Shell({ children }: { children: ReactNode }) {
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M10.5 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0M17 12a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0" /></svg>More
           </button>
         </nav>
-        <Link id="stat" href={canSignIn && (save === "device" || save === "signedout") ? "/signin" : "/settings"}>{save === "device" && canSignIn ? "Sign in to keep your plan safe" : SAVED[save]}</Link>
+        <Link id="stat" href={canSignIn && (save === "device" || save === "signedout") ? "/signin" : "/settings"} onClick={(e) => { if (save === "choose") { e.preventDefault(); useChoice.setState({ open: true }); } }}>{save === "device" && canSignIn ? "Only on this phone. Save my plan" : SAVED[save]}</Link>
       </div></div></header>
       {more && <Dialog title="More" onClose={() => setMore(false)}><div>{[...(admin ? [["/admin", "Owner dashboard", "Sign-ups, who keeps coming back, and if reminders are working"] as [string, string, string]] : []), ...MORE].map(([href, text, about]) => <div className="li" key={href}><Link className="g" href={href} onClick={() => setMore(false)}><b>{text}</b><br /><span className="tag">{about}</span></Link></div>)}</div><button type="button" className="b q" onClick={() => setMore(false)}>Close</button></Dialog>}
-      <main id="app">{ready && !out && (!empty || path === "/settings") ? <>{children}<SetupSheet /></> : <div className="open">Opening your plan</div>}</main>
+      <main id="app">{ready && (!empty || path === "/settings") ? <>{children}<SetupSheet /></> : <div className="open">Opening your plan</div>}</main>
       <Footer />
     </>
   );

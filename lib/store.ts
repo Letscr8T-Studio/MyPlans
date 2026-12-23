@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { Doc, Docs } from "./types";
 
 /** "local" is this device before anyone signs in. After that it is the person's account id. */
-export type SaveState = "device" | "saving" | "saved" | "waiting" | "signedout" | "failed";
+export type SaveState = "device" | "saving" | "saved" | "waiting" | "signedout" | "failed" | "choose";
 interface Store {
   docs: Docs; dirty: string[]; owner: string; ready: boolean; save: SaveState;
   open: (owner: string) => void;

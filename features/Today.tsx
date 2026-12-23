@@ -9,6 +9,7 @@ import { DAY, at, dayOfYear, show, started, thisPart, thisWeek, today } from "@/
 import { checkIns, dayAt, dayId, daysInARow, doneCount, habits, lookBack, meta, plural, posts, projects, socialsOn, vision, weekly } from "@/lib/plan";
 import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
+import { canSignIn } from "@/lib/supabase";
 import { tick } from "./actions";
 import { Habits } from "./Habits";
 import { PostRow } from "./posts/PostRow";
@@ -109,13 +110,25 @@ function LookBack() {
   );
 }
 
+/** Until they add an email, the plan lives on this phone only. A gentle, steady nudge. */
+function SaveCard() {
+  const local = useStore((s) => s.owner === "local" && s.save !== "choose");
+  if (!canSignIn || !local) return null;
+  return (
+    <div className="card savec">
+      <div><h2>Save my plan</h2><p className="soft">Right now it&apos;s only on this phone. Add your email so you never lose it.</p></div>
+      <Link className="b" href="/signin">Save my plan</Link>
+    </div>
+  );
+}
+
 export function Today() {
   const docs = useStore((s) => s.docs), hour = new Date().getHours(), n = dayOfYear(), name = meta(docs).name?.trim(), word = vision(docs).word;
   return (
     <>
       <Hero title={`${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}${name ? `, ${name}` : ""}`} aside={<Verse />}
         text={<>{n < 1 ? `${plural(1 - n, "day")} to 2027. Start today and you'll already have the habit.` : `${show(today(), { weekday: "long", day: "numeric", month: "long" })}. Day ${n} of 365.`}{word && <> Your word for the year: <b>{word}</b>.</>}</>}>
-        <LookBack />
+        <SaveCard /><LookBack />
         <div className="tdy"><div className="col"><CheckIn /><Habits /></div><div className="card"><h2>How your year felt</h2><p className="soft">Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.{n < 1 && " The top row is this December, for practice."}</p><YearGrid /></div></div>
       </Hero>
       <section className="band"><div className="in trio">{started() ? <ThisWeek /> : <GetReady />}<ShowedUp /><Jar /></div></section>
