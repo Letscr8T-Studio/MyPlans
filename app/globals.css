@@ -414,12 +414,18 @@ body:has(.lp){padding-bottom:0!important;background:#f7f5f0}.lp a{color:inherit}
 .menu .mi svg{width:22px;height:22px}
 .menu .g{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.3}.menu .g span{font-size:14.5px;color:var(--soft);overflow-wrap:anywhere}
 .chev{flex:none;width:20px;height:20px;color:var(--soft)}
-/* Habits page: four weeks of squares per habit */
+/* Habits page: a calendar month of squares per habit */
 .rec{border-top:1px solid var(--line);padding:16px 0 6px}
-.sq{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;margin-top:10px;max-width:460px}
-.sq i{aspect-ratio:1;border-radius:4px;background:var(--wash);border:1px solid var(--line)}
-.sq i[data-on]{background:var(--deep);border-color:var(--deep)}
+.sq{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:10px;max-width:320px}
+.sq span{font-size:11px;font-weight:600;color:var(--soft);text-align:center}
+.sq i{aspect-ratio:1;border-radius:8px;background:var(--wash);border:1px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:11px;color:var(--soft)}
+.sq i[data-on]{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:600}
 .sq i[data-today]{outline:2px solid var(--ink);outline-offset:1px}
+.sq i[data-later]{background:none;border-style:dashed;opacity:.55}
+.mnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 6px;max-width:320px}
+.mnav b{font-size:16px}
+.mnav button{text-decoration:none;border:0;background:var(--wash);font-size:22px;line-height:1;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.mnav button:disabled{opacity:.3;cursor:default}
 /* Today */
 .setupc{margin-top:clamp(18px,2.4vw,30px)}
 .setupc .li{text-decoration:none;color:inherit;min-height:56px}

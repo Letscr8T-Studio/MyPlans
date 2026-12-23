@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CardHead, Check, Dialog, Field, Hero, burst } from "@/components/ui";
-import { DAY, today } from "@/lib/dates";
+import { DAY, show, today } from "@/lib/dates";
 import { MAX_HABITS, dayAt, dayId, habitStreak, habits, plural, uid } from "@/lib/plan";
 import { say, useStore } from "@/lib/store";
 import type { Habit } from "@/lib/types";
@@ -53,20 +53,41 @@ export function Habits({ title = "Daily habits" }: { title?: string }) {
   );
 }
 
-/** The last four weeks for each habit, oldest first, so people can see their own pattern. */
+const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"];
+
+/** One calendar month for each habit, so people can see their own pattern. Arrows go back through earlier months. */
 function Record() {
-  const docs = useStore((s) => s.docs), list = habits(docs), t = today();
-  const days = Array.from({ length: 28 }, (_, i) => t - (27 - i) * DAY);
+  const docs = useStore((s) => s.docs), list = habits(docs), t = today(), now = new Date(t);
+  const thisMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  // The first month worth showing: the earliest day anything was ticked, or this month.
+  const first = Object.values(docs).reduce((m, d) => {
+    if (d.k !== "d" || d.del || !(d as { hb?: string[] }).hb?.length) return m;
+    const x = new Date(d.id.slice(1)); return Math.min(m, x.getUTCFullYear() * 12 + x.getUTCMonth());
+  }, thisMonth);
+  const [month, setMonth] = useState(thisMonth);
   if (!list.length) return null;
+  const y = Math.floor(month / 12), m = month % 12, start = Date.UTC(y, m, 1), len = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const days = Array.from({ length: len }, (_, i) => start + i * DAY), lead = (new Date(start).getUTCDay() + 6) % 7;
+  const isNow = month === thisMonth, sofar = isNow ? days.filter((d) => d <= t).length : len;
+  const name = show(start, { month: "long", year: "numeric" });
   return (
     <div className="card">
-      <CardHead icon="steps" tone="rose" title="The last four weeks" sub="Each square is a day. Filled means you did it. Today has the dark outline." />
+      <CardHead icon="steps" tone="rose" title="Month by month" sub="Each square is a day. Filled means you did it." />
+      <div className="mnav">
+        <button type="button" className="l" onClick={() => setMonth(month - 1)} disabled={month <= first} aria-label="Previous month">‹</button>
+        <b aria-live="polite">{name}</b>
+        <button type="button" className="l" onClick={() => setMonth(month + 1)} disabled={isNow} aria-label="Next month">›</button>
+      </div>
       {list.map((h) => {
         const on = days.map((d) => (dayAt(docs, d).hb ?? []).includes(h.id)), n = on.filter(Boolean).length;
         return (
           <div className="rec" key={h.id}>
-            <div className="row sp"><b>{h.name}</b><span className="tag">{n} of 28 days</span></div>
-            <div className="sq" role="img" aria-label={`${h.name}: done on ${n} of the last 28 days`}>{on.map((x, i) => <i key={i} data-on={x || undefined} data-today={i === 27 || undefined} />)}</div>
+            <div className="row sp"><b>{h.name}</b><span className="tag">{isNow ? `${n} of ${sofar} days so far` : `${n} of ${len} days`}</span></div>
+            <div className="sq" role="img" aria-label={`${h.name}: done on ${n} of ${sofar} days in ${name}`}>
+              {WEEKDAYS.map((w, i) => <span key={"w" + i}>{w}</span>)}
+              {Array.from({ length: lead }, (_, i) => <em key={"e" + i} />)}
+              {days.map((d, i) => <i key={i} data-on={on[i] || undefined} data-today={d === t || undefined} data-later={d > t || undefined}>{i + 1}</i>)}
+            </div>
           </div>);
       })}
       <p className="soft sm gap">Missed a day? That&apos;s fine. Just tick it today.</p>
