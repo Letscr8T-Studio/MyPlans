@@ -38,7 +38,7 @@ function ProjectName({ p }: { p: Project }) {
   const fit = () => { const t = ref.current; if (t) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; } };
   useLayoutEffect(fit, [p.name]);
   useEffect(() => { addEventListener("resize", fit); return () => removeEventListener("resize", fit); }, []);
-  return <label htmlFor={`${p.id}-name`}><span className="vh">Project name</span><textarea ref={ref} id={`${p.id}-name`} rows={1} maxLength={80} value={p.name ?? ""} onChange={(e) => patch(p.id, { name: e.target.value.replace(/\s*\n\s*/g, " ") })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} /></label>;
+  return <label htmlFor={`${p.id}-name`}><span className="vh">Goal name</span><textarea ref={ref} id={`${p.id}-name`} rows={1} maxLength={80} value={p.name ?? ""} onChange={(e) => patch(p.id, { name: e.target.value.replace(/\s*\n\s*/g, " ") })} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.currentTarget.blur(); } }} /></label>;
 }
 
 function Place({ p }: { p: Project }) {
@@ -52,19 +52,19 @@ function Place({ p }: { p: Project }) {
 export function ProjectPage() {
   const id = useSearchParams().get("id") ?? "", router = useRouter(), remove = useStore((s) => s.remove);
   const p = useStore((s) => { const d = s.docs[id]; return d?.k === "p" && !d.del ? d : null; });
-  if (!p) return <section className="hero"><div className="band"><div className="in stack"><h1>Not here</h1><p>This project was deleted or belongs to another plan.</p><Link className="b" href="/year">Back to the year</Link></div></div></section>;
+  if (!p) return <section className="hero"><div className="band"><div className="in stack"><h1>Not here</h1><p>This goal was deleted or belongs to another plan.</p><Link className="b" href="/year">Back to my goals</Link></div></div></section>;
   const done = progress(p);
   const drop = () => { const undo = remove(p.id); router.push("/year"); say(`${p.name} deleted`, undo); };
   return (
     <>
-      <section className="hero ph"><div className="band"><div className="in"><Link className="l" href="/year">Back to the year</Link>
+      <section className="hero ph"><div className="band"><div className="in"><Link className="l" href="/year">Back to my goals</Link>
         <ProjectName p={p} />
         {done != null && <><div className="row sp num"><b>{fmt(current(p))} of {fmt(num(p.to)!)} {p.unit}</b><span>{pace(p)}</span></div><div className="pr"><i style={{ width: `${done * 100}%` }} /></div></>}
       </div></div></section>
       <section className="band"><div className="in two"><Wants p={p} /><Place p={p} /></div></section>
       <section className="band top0"><div className="in two"><Work p={p} />
         <div><BigDates p={p} /><Field className="gap" doc={p.id} name="notes" area label="Notes" placeholder="Links, ideas, people to call" />
-          <div className="row gap"><button type="button" className="l" onClick={() => move(p, -1)}>Move up the list</button><button type="button" className="l" onClick={() => move(p, 1)}>Move down</button><button type="button" className="l bad" onClick={drop}>Delete project</button></div></div>
+          <div className="row gap"><button type="button" className="l" onClick={() => move(p, -1)}>Move up the list</button><button type="button" className="l" onClick={() => move(p, 1)}>Move down</button><button type="button" className="l bad" onClick={drop}>Delete goal</button></div></div>
       </div></section>
     </>
   );

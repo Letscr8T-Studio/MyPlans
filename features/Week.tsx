@@ -51,7 +51,7 @@ export function Week() {
   return (
     <>
       <Hero title={`Week ${w + 1}`} text={`${show(from)} to ${show(to)}. ${note}`} aside={<div className="row"><button type="button" className="b q" disabled={!w} onClick={() => setW(w - 1)}>Previous</button><button type="button" className="b q" disabled={w === 51} onClick={() => setW(w + 1)}>Next</button>{w !== thisWeek() && <button type="button" className="b" onClick={() => setW(thisWeek())}>This week</button>}</div>} />
-      <section className="band"><div className="in two"><div><h2>What moves things forward</h2>{list.map((p) => <Group key={p.id} p={p} w={w} />)}{!list.length && <p className="soft gap">No active projects in these months.</p>}
+      <section className="band"><div className="in two"><div><h2>What moves things forward</h2>{list.map((p) => <Group key={p.id} p={p} w={w} />)}{!list.length && <p className="soft gap">No goals for these months yet.</p>}
         {out.length > 0 && <div className="grp"><h3>Posts this week</h3>{out.map((c) => <PostRow key={c.id} post={c} />)}</div>}</div>
         <CheckIn key={w} w={w} main={list.filter((p) => p.q[part] === "f")} /></div></section>
     </>

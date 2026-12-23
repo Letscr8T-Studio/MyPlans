@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Check, Dialog, Field, burst } from "@/components/ui";
-import { today } from "@/lib/dates";
+import { CardHead, Check, Dialog, Field, Hero, burst } from "@/components/ui";
+import { DAY, today } from "@/lib/dates";
 import { MAX_HABITS, dayAt, dayId, habitStreak, habits, plural, uid } from "@/lib/plan";
 import { say, useStore } from "@/lib/store";
 import type { Habit } from "@/lib/types";
@@ -30,7 +30,7 @@ function HabitEditor({ onClose }: { onClose: () => void }) {
 }
 
 /** Today's habits, each with its own tick and run of days. */
-export function Habits() {
+export function Habits({ title = "Daily habits" }: { title?: string }) {
   const docs = useStore((s) => s.docs), patch = useStore((s) => s.patch), list = habits(docs), [edit, setEdit] = useState(false);
   const t = today(), id = dayId(t), done = dayAt(docs, t).hb ?? [];
   const toggle = (h: Habit, el: Element) => {
@@ -43,13 +43,41 @@ export function Habits() {
   };
   return (
     <div className="card" id="habits">
-      <div className="row sp"><h2>Daily habits</h2>{list.length > 0 && <button type="button" className="l" onClick={() => setEdit(true)}>Edit</button>}</div>
+      <CardHead icon="habit" tone="green" title={title} sub={list.length ? `${done.filter((x) => list.some((h) => h.id === x)).length} of ${list.length} done today` : undefined} action={list.length > 0 && <button type="button" className="l sm" onClick={() => setEdit(true)}>Edit</button>} />
       {list.length ? <>
-        <p className="soft">Tick each one when you&apos;ve done it today. {done.filter((x) => list.some((h) => h.id === x)).length} of {list.length} done.</p>
         {list.map((h) => { const on = done.includes(h.id), run = habitStreak(docs, h.id); return (
           <div className="hb" key={h.id}><Check on={on} label={`Done today: ${h.name}`} onClick={(e) => toggle(h, e.currentTarget)} /><span className="g">{h.name}{run > 0 && <><br /><span className="tag">{plural(run, "day")} in a row</span></>}</span></div>); })}
-      </> : <><p className="soft">Small things you want to do every day, like praying, reading or a walk. Add up to {MAX_HABITS} and tick them here.</p><button type="button" className="b" onClick={() => setEdit(true)}>Add my habits</button></>}
+      </> : <><p className="soft gap">Small things you want to do every day, like praying, reading or a walk. Add up to {MAX_HABITS} and tick them here.</p><button type="button" className="b" onClick={() => setEdit(true)}>Add my habits</button></>}
       {edit && <HabitEditor onClose={() => setEdit(false)} />}
     </div>
+  );
+}
+
+/** The last four weeks for each habit, oldest first, so people can see their own pattern. */
+function Record() {
+  const docs = useStore((s) => s.docs), list = habits(docs), t = today();
+  const days = Array.from({ length: 28 }, (_, i) => t - (27 - i) * DAY);
+  if (!list.length) return null;
+  return (
+    <div className="card">
+      <CardHead icon="steps" tone="rose" title="The last four weeks" sub="Each square is a day. Filled means you did it. Today has the dark outline." />
+      {list.map((h) => {
+        const on = days.map((d) => (dayAt(docs, d).hb ?? []).includes(h.id)), n = on.filter(Boolean).length;
+        return (
+          <div className="rec" key={h.id}>
+            <div className="row sp"><b>{h.name}</b><span className="tag">{n} of 28 days</span></div>
+            <div className="sq" role="img" aria-label={`${h.name}: done on ${n} of the last 28 days`}>{on.map((x, i) => <i key={i} data-on={x || undefined} data-today={i === 27 || undefined} />)}</div>
+          </div>);
+      })}
+      <p className="soft sm gap">Missed a day? That&apos;s fine. Just tick it today.</p>
+    </div>
+  );
+}
+
+export function HabitsPage() {
+  return (
+    <Hero title="Daily habits" text="Small things you want to do every day. Tick them here or on your Today page. The days you keep them in a row add up.">
+      <div className="tdy"><div className="col"><Habits title="Today" /></div><Record /></div>
+    </Hero>
   );
 }

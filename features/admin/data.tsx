@@ -3,7 +3,7 @@ import { createContext, useContext } from "react";
 import { at } from "@/lib/dates";
 
 export interface Day { day: string; n: number; joined: number; checked: number }
-export interface Uses { habits: number; gratitude: number; weekly: number; review: number; socials: number; word: number; reminders: number }
+export interface Uses { habits: number; gratitude: number; weekly: number; review: number; socials: number; vision: number; reminders: number }
 export interface Numbers {
   people: number; joined_today: number; joined_week: number; today: number; week: number; month: number; could_return: number; returned: number;
   set_up: number; checked_ever: number; regulars: number; checked_today: number; checked_week: number; check_ins: number; habit_ticks_week: number;

@@ -1,11 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
-import { Check, Dialog, Face, Field, Hero, burst } from "@/components/ui";
+import { CardHead, Check, Face, Field, Icon, burst } from "@/components/ui";
 import { Verse } from "@/components/Verse";
-import { YearGrid } from "@/components/YearGrid";
 import { FEEL } from "@/lib/constants";
-import { DAY, at, dayOfYear, show, started, thisPart, thisWeek, today } from "@/lib/dates";
+import { at, dayOfYear, show, thisPart, thisWeek, today } from "@/lib/dates";
 import { checkIns, dayAt, dayId, daysInARow, doneCount, habits, lookBack, meta, plural, posts, projects, socialsOn, vision, weekly } from "@/lib/plan";
 import { siteUrl, whatsapp } from "@/lib/share";
 import { say, useStore } from "@/lib/store";
@@ -14,8 +12,32 @@ import { tick } from "./actions";
 import { Habits } from "./Habits";
 import { PostRow } from "./posts/PostRow";
 
-function CheckIn() {
-  const t = today(), id = dayId(t), base = { k: "d" }, docs = useStore((s) => s.docs), d = dayAt(docs, t), patch = useStore((s) => s.patch);
+const base = { k: "d" };
+
+/** The coloured card at the top: how much of today is done, the run of days, and this week's verse. */
+function Summary() {
+  const docs = useStore((s) => s.docs), t = today(), d = dayAt(docs, t), hs = habits(docs), ticked = d.hb ?? [], n = dayOfYear();
+  const todos = ([0, 1, 2] as const).filter((i) => d[`t${i}`]?.trim());
+  const total = 1 + todos.length + hs.length, done = (d.feel != null ? 1 : 0) + todos.filter((i) => d[`x${i}`]).length + hs.filter((h) => ticked.includes(h.id)).length;
+  const row = daysInARow(docs), all = checkIns(docs).length, r = 27, c = 2 * Math.PI * r;
+  return (
+    <div className="sum">
+      <div className="sum-top">
+        <div className="dring" role="img" aria-label={`${done} of ${total} done today`}>
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={r} /><circle cx="32" cy="32" r={r} strokeDasharray={c} strokeDashoffset={c * (1 - done / total)} /></svg>
+          <b>{done}<small>/{total}</small></b>
+        </div>
+        <div className="sum-t"><p>Today</p><b>{done >= total ? "All done. Well done!" : done ? `${done} of ${total} done` : "Let's begin"}</b><span>{n < 1 ? `${plural(1 - n, "day")} to 2027` : `Day ${n} of 365`}</span></div>
+        <div className="streak" title={`${plural(all, "day")} checked in altogether`}><Icon name="flame" /><b>{row}</b><span>{row === 1 ? "day" : "days"} in a row</span></div>
+      </div>
+      <Verse />
+      {row >= 3 && <a className="sum-share" href={whatsapp(`I've checked in on MyPlans ${row} days in a row. I'm planning my 2027 with it, join me: ${siteUrl()}`)} target="_blank" rel="noopener">Share my {row}-day run on WhatsApp</a>}
+    </div>
+  );
+}
+
+function Feel() {
+  const t = today(), id = dayId(t), d = dayAt(useStore((s) => s.docs), t), patch = useStore((s) => s.patch);
   const feel = (n: number, el: Element) => {
     const first = d.feel == null, same = d.feel === n;
     patch(id, { feel: same ? null : n }, base);
@@ -23,6 +45,32 @@ function CheckIn() {
     burst(el);
     if (first) { const r = daysInARow(useStore.getState().docs); say(r > 1 ? `${r} days in a row` : "Checked in for today"); }
   };
+  return (
+    <div className="card">
+      <CardHead icon="smile" tone="amber" title="How is today?" sub={<>Tap a face. It&apos;s kept in your <Link href="/journal">Journal</Link>.</>} />
+      <div className="feel">{FEEL.map((f, i) => <button type="button" key={f.name} aria-pressed={d.feel === i} onClick={(e) => feel(i, e.currentTarget)}><Face feel={i} />{f.name}</button>)}</div>
+      <Field className="gap grat" doc={id} name="good" base={base} label={<><Icon name="heart" />One thing I&apos;m grateful for</>} placeholder="e.g. A call from my sister" maxLength={200} />
+    </div>
+  );
+}
+
+/** The weekly steps of the main goals. This is where the goals from onboarding show up every day. */
+function GoalSteps() {
+  const docs = useStore((s) => s.docs), w = thisWeek(), main = projects(docs).filter((p) => p.q[thisPart()] === "f");
+  const steps = main.flatMap((p) => weekly(p).map((t) => ({ p, t })));
+  return (
+    <div className="card">
+      <CardHead icon="goal" tone="rose" title="This week, for my goals" sub={steps.length ? "Your weekly steps. Tick one each time you do it." : undefined} action={steps.length ? <Link className="l sm" href="/week">Week</Link> : undefined} />
+      {steps.length ? steps.slice(0, 6).map(({ p, t }) => {
+        const n = doneCount(p, w, t.id), full = n >= t.n;
+        return <div className="li" key={p.id + t.id}><Check on={full} label={`Add one: ${t.t}`} onClick={(e) => { tick(p, w, t.id, full ? t.n : n + 1); if (n + 1 === t.n) burst(e.currentTarget); }} /><span className={`g${full ? " done" : ""}`}>{t.t}<br /><span className="tag">{p.name}{t.n > 1 && `, ${Math.min(n, t.n)} of ${t.n} this week`}</span></span></div>;
+      }) : <div className="empty"><p>{main.length ? "Give each main goal one small thing to do every week, and it shows up here to tick." : "Choose up to three main goals, and their weekly steps show up here."}</p><Link className="b s" href="/year">{main.length ? "Add weekly steps" : "Choose my goals"}</Link></div>}
+    </div>
+  );
+}
+
+function ToDo() {
+  const t = today(), id = dayId(t), d = dayAt(useStore((s) => s.docs), t), patch = useStore((s) => s.patch);
   const done = (i: 0 | 1 | 2, el: Element) => {
     const next = { ...d, [`x${i}`]: !d[`x${i}`] };
     patch(id, { [`x${i}`]: !d[`x${i}`] }, base);
@@ -30,67 +78,41 @@ function CheckIn() {
   };
   return (
     <div className="card">
-      <h2>How is today?</h2>
-      <div className="feel">{FEEL.map((f, i) => <button type="button" key={f.name} aria-pressed={d.feel === i} onClick={(e) => feel(i, e.currentTarget)}><Face feel={i} />{f.name}</button>)}</div>
-      <Field className="gap" doc={id} name="good" base={base} label="One thing I'm grateful for today" placeholder="A customer said thank you" maxLength={200} />
-      <h2 className="gap">My 3 tasks for today</h2>
-      <p className="soft">Your to-do list for today, most important first. Tick each one when it&apos;s done.</p>
+      <CardHead icon="list" tone="blue" title="My to-do today" sub="Up to three things, for your goals or anything else. Three, so you can finish them." />
       {([0, 1, 2] as const).map((i) => (
         <div className="t3" key={i}>
-          <Check on={!!d[`x${i}`]} label={`Done, task ${i + 1}`} onClick={(e) => done(i, e.currentTarget)} />
-          <Field className={d[`x${i}`] ? "done" : undefined} doc={id} name={`t${i}`} base={base} label={<span className="vh">Task {i + 1}</span>} placeholder={["e.g. Send the invoice", "e.g. Call Mum", "e.g. Tidy my room"][i]} />
+          <Check on={!!d[`x${i}`]} label={`Done, to-do ${i + 1}`} onClick={(e) => done(i, e.currentTarget)} />
+          <Field className={d[`x${i}`] ? "done" : undefined} doc={id} name={`t${i}`} base={base} label={<span className="vh">To-do {i + 1}</span>} placeholder={["e.g. Send the invoice", "e.g. Call Mum", "e.g. Tidy my room"][i]} />
         </div>))}
     </div>
   );
 }
 
-function GetReady() {
-  const docs = useStore((s) => s.docs), main = projects(docs).filter((p) => p.q[thisPart()] === "f");
+/** What a new person still has to set up, in order. Gone once it's all done. */
+function SetUp() {
+  const docs = useStore((s) => s.docs), v = vision(docs), main = projects(docs).filter((p) => p.q[thisPart()] === "f");
   const steps: [boolean, string, string][] = [
-    [!!vision(docs).word, "Choose one word for your year", "/vision"], [main.length > 0, "Pick your main three", "/year"],
-    [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each one a weekly step", "/year"], [habits(docs).length > 0, "Add your daily habits", "#habits"],
-    ...(socialsOn(docs) ? [[posts(docs).some((p) => p.t), "Write down your first post idea", "/posts"] as [boolean, string, string]] : [])];
-  const left = steps.filter(([ok]) => !ok).length;
+    [!!(v.best || v.hard || v.less), "Look back on 2026", "/vision"],
+    [!!v.letter, "Write your letter for 2027", "/vision#letter"],
+    [main.length > 0, "Choose your main goals", "/year"],
+    [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each main goal a weekly step", "/year"],
+    [habits(docs).length > 0, "Add your daily habits", "/habits"],
+    ...(socialsOn(docs) ? [[posts(docs).some((p) => p.t), "Write your first post idea", "/posts"] as [boolean, string, string]] : [])];
+  const done = steps.filter(([ok]) => ok).length;
+  if (done === steps.length) return null;
   return (
-    <div><h2>Get ready for 2027</h2><p className="soft">{left ? `${plural(left, "small step")} left.` : "You're ready. Come back tomorrow and check in again."}</p>
-      {steps.map(([ok, text, href]) => <div className="li" key={text}><span className="ck" data-on={ok || undefined} /><Link className={`g${ok ? " done" : ""}`} href={href}>{text}</Link></div>)}
+    <div className="card setupc">
+      <CardHead icon="spark" tone="violet" title="Set up your year" sub={`${done} of ${steps.length} done. Each takes a few minutes.`} />
+      <div className="meter" aria-hidden="true"><i style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      {steps.map(([ok, text, href]) => <Link className="li" key={text} href={href}><span className="ck" data-on={ok || undefined} /><span className={`g${ok ? " done" : ""}`}>{text}</span>{!ok && <Icon name="chev" className="chev" />}</Link>)}
     </div>
   );
 }
 
-function ThisWeek() {
-  const docs = useStore((s) => s.docs), w = thisWeek();
-  const steps = projects(docs).filter((p) => p.q[thisPart()] === "f").flatMap((p) => weekly(p).map((t) => ({ p, t })));
-  return (
-    <div><h2>This week&apos;s steps</h2>
-      {steps.length ? steps.slice(0, 6).map(({ p, t }) => {
-        const n = doneCount(p, w, t.id), full = n >= t.n;
-        return <div className="li" key={p.id + t.id}><span className={`g${full ? " done" : ""}`}>{t.t}<br /><span className="tag">{p.name}, {Math.min(n, t.n)} of {t.n} done</span></span><Check on={full} label={`Add one: ${t.t}`} onClick={(e) => { tick(p, w, t.id, full ? t.n : n + 1); if (n + 1 === t.n) burst(e.currentTarget); }} /></div>;
-      }) : <p className="gap">No weekly steps yet. Add them inside your main projects.</p>}
-      <Link className="l" href="/week">See the whole week</Link></div>
-  );
-}
-
-function ShowedUp() {
-  const docs = useStore((s) => s.docs), all = checkIns(docs).length, row = daysInARow(docs), now = posts(docs).filter((p) => p.d && at(p.d) === today());
-  return (
-    <div><h2>{row > 1 ? "Days in a row" : "Days you showed up"}</h2><div className="big">{row > 1 ? row : all}</div>
-      <p>{!all ? "Tap a face above and today counts as your first." : row > 1 ? `${plural(all, "day")} checked in altogether.` : "Miss a day? Just carry on from today."}</p>
-      {row >= 3 && <a className="b q s wa gap" href={whatsapp(`I've checked in on MyPlans ${row} days in a row. I'm planning my 2027 with it, join me: ${siteUrl()}`)} target="_blank" rel="noopener">Share on WhatsApp</a>}
-      {now.length > 0 && <><h3 className="gap">To post today</h3>{now.map((p) => <PostRow key={p.id} post={p} />)}</>}</div>
-  );
-}
-
-function Jar() {
-  const docs = useStore((s) => s.docs), [open, setOpen] = useState(false), t = today();
-  const notes = checkIns(docs).filter((d) => d.good), old = notes.filter((d) => d.id !== dayId(t)), one = old[Math.floor(t / DAY) % (old.length || 1)];
-  return (
-    <div><h2>{one ? "Remember this?" : "Gratitude jar"}</h2>
-      {one ? <><p className="mem">{one.good}</p><p className="soft">{show(at(one.id.slice(1)), { day: "numeric", month: "long" })}</p><button type="button" className="l" onClick={() => setOpen(true)}>Open the whole jar, {plural(notes.length, "note")}</button></>
-        : <p className="gap">Each thing you&apos;re grateful for is kept here. They come back to you, one at a time.</p>}
-      {open && <Dialog title="Gratitude jar" onClose={() => setOpen(false)}><div>{[...notes].reverse().map((d) => <div className="li" key={d.id}><time>{show(at(d.id.slice(1)))}</time><span className="g">{d.good}</span></div>)}</div><button type="button" className="b" onClick={() => setOpen(false)}>Close</button></Dialog>}
-    </div>
-  );
+function PostToday() {
+  const docs = useStore((s) => s.docs), now = posts(docs).filter((p) => p.d && at(p.d) === today());
+  if (!now.length) return null;
+  return <div className="card"><CardHead icon="posts" tone="violet" title="To post today" />{now.map((p) => <PostRow key={p.id} post={p} />)}</div>;
 }
 
 /** In the first ten days of a month, a short look back at the month just gone. Closing it hides it on every device. */
@@ -116,22 +138,20 @@ function SaveCard() {
   if (!canSignIn || !local) return null;
   return (
     <div className="card savec">
-      <div><h2>Save my plan</h2><p className="soft">Right now it&apos;s only on this phone. Add your email so you never lose it.</p></div>
+      <CardHead icon="cloud" tone="blue" title="Save my plan" sub="Right now it's only on this phone. Add your email so you never lose it." />
       <Link className="b" href="/signin">Save my plan</Link>
     </div>
   );
 }
 
 export function Today() {
-  const docs = useStore((s) => s.docs), hour = new Date().getHours(), n = dayOfYear(), name = meta(docs).name?.trim(), word = vision(docs).word;
+  const docs = useStore((s) => s.docs), hour = new Date().getHours(), name = meta(docs).name?.trim();
   return (
-    <>
-      <Hero title={`${hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}${name ? `, ${name}` : ""}`} aside={<Verse />}
-        text={<>{n < 1 ? `${plural(1 - n, "day")} to 2027. Start today and you'll already have the habit.` : `${show(today(), { weekday: "long", day: "numeric", month: "long" })}. Day ${n} of 365.`}{word && <> Your word for the year: <b>{word}</b>.</>}</>}>
-        <SaveCard /><LookBack />
-        <div className="tdy"><div className="col"><CheckIn /><Habits /></div><div className="card"><h2>How your year felt</h2><p className="soft">Each dot is a day, coloured by the face you tapped. Tap a dot to read that day.{n < 1 && " The top row is this December, for practice."}</p><YearGrid /></div></div>
-      </Hero>
-      <section className="band"><div className="in trio">{started() ? <ThisWeek /> : <GetReady />}<ShowedUp /><Jar /></div></section>
-    </>
+    <section className="page"><div className="in">
+      <header className="ph-h"><p className="ov">{show(today(), { weekday: "long", day: "numeric", month: "long" })}</p><h1>{hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening"}{name && <>, <span>{name}</span></>}</h1></header>
+      <Summary />
+      <SaveCard /><LookBack /><SetUp />
+      <div className="tdy"><div className="col"><Feel /><GoalSteps /></div><div className="col"><ToDo /><Habits /><PostToday /></div></div>
+    </div></section>
   );
 }

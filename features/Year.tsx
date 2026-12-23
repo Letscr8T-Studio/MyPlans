@@ -4,10 +4,10 @@ import { useState } from "react";
 import { Check, Hero } from "@/components/ui";
 import { ROLE } from "@/lib/constants";
 import { PART, PART_END, PART_SHORT, at, place, show, started, thisPart, thisWeek, today } from "@/lib/dates";
-import { current, fmt, meta, nextDate, num, oneOffs, partGoal, plural, progress, projects, score, untilText, vision, weekly } from "@/lib/plan";
+import { current, fmt, nextDate, num, oneOffs, partGoal, plural, progress, projects, score, untilText, weekly } from "@/lib/plan";
 import { say, useStore } from "@/lib/store";
 import type { Project } from "@/lib/types";
-import { AddProject, EditTitle } from "./YearDialogs";
+import { AddProject } from "./YearDialogs";
 import { toggleDate, toggleTask } from "./actions";
 
 export const projectHref = (p: Project) => `/project?id=${p.id}`;
@@ -47,7 +47,7 @@ function ComingUp({ list }: { list: Project[] }) {
   return (
     <div><h2>Coming up</h2><div className="gap">{items.map((x) => (
       <div className="li" key={x.p.id + x.id}><time className={at(x.d) < today() ? "late" : undefined}>{show(at(x.d))}</time><span className="g">{x.t}<br /><span className="tag">{x.p.name}</span></span><Check on={false} label={`Mark done: ${x.t}`} onClick={() => { x.go(); say(`Done: ${x.t}`, x.go); }} /></div>))}
-      {!items.length && <p className="soft">No dates set. Add big dates inside a project and they show up here.</p>}</div></div>
+      {!items.length && <p className="soft">No dates set. Add big dates inside a goal and they show up here.</p>}</div></div>
   );
 }
 
@@ -61,23 +61,23 @@ function NotNow({ list }: { list: Project[] }) {
 }
 
 export function Year() {
-  const docs = useStore((s) => s.docs), [open, setOpen] = useState<"" | "add" | "title">("");
-  const list = projects(docs), part = thisPart(), main = list.filter((p) => p.q[part] === "f"), active = list.filter((p) => p.q.some((r) => r !== "p")), off = list.filter((p) => !active.includes(p)), m = meta(docs), word = vision(docs).word;
+  const docs = useStore((s) => s.docs), [open, setOpen] = useState<"" | "add">("");
+  const list = projects(docs), part = thisPart(), main = list.filter((p) => p.q[part] === "f"), active = list.filter((p) => p.q.some((r) => r !== "p")), off = list.filter((p) => !active.includes(p));
   return (
     <>
-      <Hero title={m.title || "My 2027"} text={`${m.why || untilText()}${word ? ` My word is ${word}.` : ""}`} aside={<div className="row"><button type="button" className="b" onClick={() => setOpen("add")}>Add a project</button><button type="button" className="b q" onClick={() => setOpen("title")}>Edit title</button></div>} />
+      <Hero title="My goals" text={`${untilText()} Up to three main goals at a time get your best hours. The rest keep going slowly or wait for later.`} aside={<div className="row"><button type="button" className="b" onClick={() => setOpen("add")}>Add a goal</button></div>} />
       <section className="band"><div className="in"><h2 className="below">The year at a glance</h2>
         {list.length ? <>
           <div className="r h"><span /><div className="qs">{PART_SHORT.map((name, i) => { const n = list.filter((p) => p.q[i] === "f").length; return <div className="qh" key={name}><b>{name}</b><span className={n > 3 ? "over" : undefined}>{n} main{n > 3 && ", aim for 3"}</span></div>; })}</div></div>
           {active.map((p) => <Row key={p.id} p={p} />)}
           <div className="key"><span><u className="kf" />Main</span><span><u className="ks" />Keep going</span><span><u className="kp" />Later</span>{off.length > 0 && <span className="wrap">Saved for later: {off.map((p) => <Link key={p.id} className="l" href={projectHref(p)}>{p.name}</Link>)}</span>}</div>
-        </> : <><p className="soft below">Add the first thing you&apos;re working on in 2027.</p><button type="button" className="b" onClick={() => setOpen("add")}>Add a project</button></>}
+        </> : <><p className="soft below">Add the first thing you want to do in 2027.</p><button type="button" className="b" onClick={() => setOpen("add")}>Add a goal</button></>}
       </div></section>
-      {main.length > 0 && <section className="dark"><div className="band"><div className="in"><h2>{started() ? "Your main projects right now" : "First up, January to March"}</h2>
-        {main.length > 3 && <p className="gap">{plural(main.length, "main project")} is a lot to push at once. Open the ones that can wait and set them to Keep going or Later.</p>}
+      {main.length > 0 && <section className="dark"><div className="band"><div className="in"><h2>{started() ? "My main goals right now" : "First up, January to March"}</h2>
+        {main.length > 3 && <p className="gap">{plural(main.length, "main goal")} is a lot to push at once. Open the ones that can wait and set them to Keep going or Later.</p>}
         <div className="foc">{main.map((p) => <Focus key={p.id} p={p} />)}</div></div></div></section>}
       <section className="band"><div className="in two"><ComingUp list={list} /><NotNow list={list} /></div></section>
-      {open === "add" && <AddProject onClose={() => setOpen("")} />}{open === "title" && <EditTitle onClose={() => setOpen("")} />}
+      {open === "add" && <AddProject onClose={() => setOpen("")} />}
     </>
   );
 }

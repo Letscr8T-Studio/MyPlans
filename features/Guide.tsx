@@ -7,7 +7,7 @@ const MOVES = [
   ["Check in", "Ten minutes a week: tick, update the number, change one thing. Every three months, look back and choose again."]];
 const WHY = [
   ["SMART is a wording check", "It helps you write a clear goal, but it doesn't help you choose between goals or follow up. A 2023 review of its use for physical activity found it isn't built on scientific theory.", "Swann and others", "https://pubmed.ncbi.nlm.nih.gov/35094640/"],
-  ["Specific and hard beats “do my best”", "That is the core finding from 35 years of goal-setting research, so main projects ask for a number.", "Locke and Latham, 2002", "https://goal-lab.psych.umn.edu/orgpsych/2020/readings/5.%20Motivation/Locke%20&%20Latham%20(2002).pdf"],
+  ["Specific and hard beats “do my best”", "That is the core finding from 35 years of goal-setting research, so main goals ask for a number.", "Locke and Latham, 2002", "https://goal-lab.psych.umn.edu/orgpsych/2020/readings/5.%20Motivation/Locke%20&%20Latham%20(2002).pdf"],
   ["Checking progress works", "Across 138 studies, people prompted to track their progress reached more of their goals. The effect was larger when progress was written down or shared.", "Harkin and others, 2016", "https://eprints.whiterose.ac.uk/id/eprint/87431/"],
   ["If this, then that", "Deciding in advance how you'll handle an obstacle helps you follow through. A review of 642 tests found it works best in an if-then format.", "Sheeran and others, 2025", "https://kops.uni-konstanz.de/handle/123456789/69905"]];
 
