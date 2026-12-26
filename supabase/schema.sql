@@ -113,7 +113,7 @@ begin
              (select count(distinct user_id) from live where data ->> 'k' = 'w') as weekly,
              (select count(distinct user_id) from live where data ->> 'k' = 'q') as review,
              (select count(distinct user_id) from live where data ->> 'k' = 'c' or (id = 'meta' and data ->> 'soc' = 'true')) as socials,
-             (select count(distinct user_id) from live where id = 'vision' and (coalesce(data ->> 'letter', '') <> '' or coalesce(data ->> 'best', '') <> '' or coalesce(data ->> 'hard', '') <> '' or coalesce(data ->> 'less', '') <> '')) as vision,
+             (select count(distinct user_id) from live where id = 'vision' and (coalesce(data ->> 'letter', '') <> '' or coalesce(data ->> 'best', '') <> '' or coalesce(data ->> 'hard', '') <> '' or coalesce(data ->> 'less', '') <> '' or coalesce(data ->> 'off', '') <> '' or coalesce(data ->> 'thanks', '') <> '')) as vision,
              (select count(distinct user_id) from public.push_subs) as reminders)
     select jsonb_build_object(
       'people', (select count(*) from auth.users),

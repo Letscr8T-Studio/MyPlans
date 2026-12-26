@@ -99,7 +99,7 @@ function ToDo() {
 function SetUp() {
   const docs = useStore((s) => s.docs), v = vision(docs), main = projects(docs).filter((p) => p.q[thisPart()] === "f"), [open, setOpen] = useState(false);
   const steps: [boolean, string, string][] = [
-    [!!(v.best || v.hard || v.less), "Look back on 2026", "/vision"],
+    [!!(v.best || v.hard || v.less || v.off || v.thanks), "Look back on 2026", "/vision"],
     [!!v.letter, "Write your letter for 2027", "/vision#letter"],
     [main.length > 0, "Choose your main goals", "/year"],
     [main.length > 0 && main.every((p) => weekly(p).length > 0), "Give each main goal a weekly step", "/year"],

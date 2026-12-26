@@ -19,7 +19,7 @@ export interface Habit extends Base { k: "h"; name: string; o: number }
 export interface Post extends Base { k: "c"; t?: string; h?: string; pf?: string; pl?: string; d?: string; st?: number; p?: string; c?: string; r?: string }
 export interface Week extends Base { k: "w"; win?: string; stuck?: string; change?: string; mood?: number }
 export interface Review extends Base { k: "q"; proud?: string; learn?: string; drop?: string; next?: string; [decision: `d_${string}`]: number }
-export interface Vision extends Base { k: "s"; word?: string; pray?: string; best?: string; hard?: string; less?: string; letter?: string; work?: string; life?: string; self?: string }
+export interface Vision extends Base { k: "s"; word?: string; pray?: string; best?: string; hard?: string; less?: string; off?: string; thanks?: string; letter?: string; work?: string; life?: string; self?: string }
 /** `soc`: show the social media planner. `lb`: the last month whose look-back was closed, as "2027-01". */
 export interface Meta extends Base { k: "s"; name?: string; title?: string; why?: string; pal?: string; verse?: boolean; asked?: boolean; soc?: boolean; lb?: string }
 

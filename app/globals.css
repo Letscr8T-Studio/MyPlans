@@ -558,4 +558,6 @@ body:has(#app){background:var(--bg)}
 .more-o summary b{flex:1;font-size:17px}.more-o .chev{transition:transform .2s}.more-o[open] .chev{transform:rotate(90deg)}
 .more-o[open] summary{margin-bottom:16px}
 .more-o .bad{color:var(--bad)}#app .more-o summary,#app .more-o summary b{text-decoration:none}
-#app .goalp textarea:not(.gp-name textarea){min-height:58px;height:58px;resize:vertical}
+#app .goalp textarea:not(.gp-name textarea){min-height:58px;height:58px;resize:vertical}/* My 2027: four look-back questions, two by two */
+.q4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;align-items:start}
+@media(max-width:720px){.q4{grid-template-columns:minmax(0,1fr)}}
